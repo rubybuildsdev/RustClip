@@ -1042,7 +1042,7 @@ private fun MeTab(onLicences: () -> Unit, onAbout: () -> Unit, onCleared: (Strin
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             SettingRow("Clear cache", cache?.let(::size) ?: "") { clearing = true }
             SettingRow("Licences", null, onLicences)
-            SettingRow("About CapCraft", null, onAbout)
+            SettingRow("About RustClip", null, onAbout)
             SettingRow("Version", version, null)
         }
     }
@@ -1094,17 +1094,17 @@ private fun Page(title: String, onBack: () -> Unit, content: @Composable () -> U
 }
 
 /** Where the app's source lives. */
-private const val SOURCE_URL = "https://github.com/artcraft-android/capcraft-android"
+private const val SOURCE_URL = "https://github.com/rubybuildsdev/rustclip"
 
 /** What CapCraft is, who made the engine under it, and that it is nobody else's app. */
 @Composable
 private fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { appVersion(context) }
-    Page("About CapCraft", onBack) {
+    Page("About RustClip", onBack) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))
-            Text("CapCraft", style = ink(26f, FontWeight.Bold))
+            Text("RustClip", style = ink(26f, FontWeight.Bold))
             Spacer(Modifier.height(6.dp))
             Text("Version $version", style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(28.dp))

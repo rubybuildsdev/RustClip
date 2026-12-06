@@ -253,7 +253,7 @@ android {
     ndkVersion = "29.0.14206865"
 
     defaultConfig {
-        applicationId = "io.github.artcraftandroid.capcraft"
+        applicationId = "io.github.rubybuildsdev.rustclip"
         minSdk = minApi
         targetSdk = 36
         versionCode = appVersionCode
