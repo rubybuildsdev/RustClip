@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="docs/images/capcraft-512.png" alt="CapCraft's app icon" width="128">
+  <img src="docs/images/capcraft-512.png" alt="RustClip's app icon" width="128">
 </p>
 
 <h1 align="center">RustClip for Android</h1>
 
 <p align="center">
-  <b>RustClip is an open-source local video editor for Android, forked from CapCraft.</b><br>
-  Credits to the upstream CapCraft maintainers, <a href="https://github.com/jub0t">jub0t</a>, and the Concat contributors.
+  <b>RustClip is an open-source local video editor for Android.</b><br>
+  Built on Concat's Rust engine; credits to <a href="https://github.com/jub0t">jub0t</a>, the Concat contributors, and upstream CapCraft contributors.
 </p>
 
 <p align="center">
@@ -121,7 +121,7 @@
 
 ## Planned features
 
-CapCraft for Android is in beta.
+RustClip is in beta.
 
 | Area | Status |
 |---|---|
@@ -138,7 +138,7 @@ CapCraft for Android is in beta.
 | Aspect ratios, backgrounds, cover, AutoCut, collage | ✅ |
 | Export at 480p to 4K, 24 to 60 fps, GIF and photo, saved to the gallery and shared | ✅ |
 | A music library, downloadable effects and templates | ⬜ |
-| Generative AI, cloud storage, accounts | 🚫 CapCraft is a local app |
+| Generative AI, cloud storage, accounts | 🚫 RustClip is a local app |
 
 <sub>✅ works today · 🚧 in progress · ⬜ not started · 🚫 not planned</sub>
 
