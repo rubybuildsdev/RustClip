@@ -18,6 +18,7 @@
 use std::collections::HashSet;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 use concat_core::frame::Signal;
@@ -157,12 +158,22 @@ fn writing() -> &'static Mutex<HashSet<PathBuf>> {
     WRITING.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
+static PROGRESS: AtomicU32 = AtomicU32::new(0);
+
 /// Whether any proxy is currently being encoded in the background.
 pub fn is_writing() -> bool {
     !writing()
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
         .is_empty()
+}
+
+/// Current proxy encoding progress (1..=100) while active, or 0 when idle.
+pub fn progress_percent() -> u32 {
+    if !is_writing() {
+        return 0;
+    }
+    PROGRESS.load(Ordering::Relaxed).clamp(1, 100)
 }
 
 /// Removes the proxies under `project` that `keep` does not name: the
@@ -255,12 +266,24 @@ pub fn write(
         Encoder::create(&partial, width, height, rate, &encoding)
     }
     .map_err(|error| error.to_string())?;
+    let total_frames = info
+        .duration
+        .map(|d| (d.as_f64() * rate.fps().as_f64()).round().max(1.0) as u64)
+        .unwrap_or(0);
+    PROGRESS.store(1, Ordering::Relaxed);
+    let mut done_frames = 0u64;
     let result = (|| {
         while let Some(frame) = decoder.next_frame().map_err(|error| error.to_string())? {
             encoder
                 .write_frame(&frame)
                 .map_err(|error| error.to_string())?;
+            done_frames += 1;
+            if total_frames > 0 {
+                let pct = ((done_frames * 100) / total_frames).clamp(1, 99) as u32;
+                PROGRESS.store(pct, Ordering::Relaxed);
+            }
         }
+        PROGRESS.store(100, Ordering::Relaxed);
         encoder.finish().map_err(|error| error.to_string())
     })();
     // Windows will not rename or delete a file something still holds open,

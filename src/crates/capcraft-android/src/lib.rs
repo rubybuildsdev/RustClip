@@ -194,10 +194,121 @@ pub fn engine_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+static TRANSCODE_PROGRESS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 /// Whether a 4K playback proxy is currently being prepared in the background.
 #[uniffi::export]
 pub fn proxies_busy() -> bool {
     concat_host::proxy::is_writing()
+}
+
+/// Current 4K proxy preparation progress (1..=100), or 0 when idle.
+#[uniffi::export]
+pub fn proxy_progress() -> u32 {
+    concat_host::proxy::progress_percent()
+}
+
+/// Current 4K-to-1080p import conversion progress (1..=100), or 0 when idle.
+#[uniffi::export]
+pub fn transcode_progress() -> u32 {
+    TRANSCODE_PROGRESS.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether `path` is a video larger than 1080p (e.g. 4K).
+#[uniffi::export]
+pub fn is_high_res_video(path: String) -> bool {
+    concat_media::probe(&path)
+        .ok()
+        .and_then(|info| info.video)
+        .is_some_and(|v| u64::from(v.width) * u64::from(v.height) > 1920 * 1080)
+}
+
+/// Converts a high-resolution video at `source` into a 1080p H.264 MP4 at `target`, preserving audio.
+#[uniffi::export]
+pub fn transcode_to_1080p(source: String, target: String) -> Result<(), MobileError> {
+    use concat_media::decode::{DecodeOptions, Decoder, FrameSource};
+    use concat_media::{ColorRange, EncodeOptions, Encoder, FrameSink, RateMode, VideoCodec};
+    use std::path::Path;
+    use std::sync::atomic::Ordering;
+
+    TRANSCODE_PROGRESS.store(1, Ordering::Relaxed);
+    let result: Result<(), String> = (|| {
+        let info = concat_media::probe(&source).map_err(|e| e.to_string())?;
+        let video = info.video.as_ref().ok_or_else(|| "no video stream".to_owned())?;
+        let short = video.width.min(video.height).max(2);
+        let scale = if short > 1080 { 1080.0 / f64::from(short) } else { 1.0 };
+        let out_w = (((f64::from(video.width) * scale).round() as u32) & !1).max(2);
+        let out_h = (((f64::from(video.height) * scale).round() as u32) & !1).max(2);
+        let rate = video.frame_rate;
+        let target_path = Path::new(&target);
+        if let Some(parent) = target_path.parent() {
+            std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+        }
+        let partial_video = target_path.with_extension("1080p.part.mp4");
+        let decode_opts = DecodeOptions::default()
+            .scaled_to(out_w, out_h)
+            .in_software()
+            .threaded(2);
+        let mut decoder = Decoder::open(&source, &decode_opts).map_err(|e| e.to_string())?;
+        let encode_opts = EncodeOptions {
+            codec: VideoCodec::H264,
+            preset: "veryfast".to_owned(),
+            crf: 21,
+            rate_mode: RateMode::Average,
+            bitrate_kbps: 10_000,
+            ten_bit: false,
+            color_range: ColorRange::Limited,
+            hardware: cfg!(target_os = "android"),
+            threads: 2,
+            software_only: false,
+        };
+        let mut encoder = Encoder::create(&partial_video, out_w, out_h, rate, &encode_opts)
+            .map_err(|e| e.to_string())?;
+        let total_frames = info
+            .duration
+            .map(|d| (d.as_f64() * rate.fps().as_f64()).round().max(1.0) as u64)
+            .unwrap_or(0);
+        let mut done_frames = 0u64;
+        let encode_res = (|| {
+            while let Some(frame) = decoder.next_frame().map_err(|e| e.to_string())? {
+                encoder.write_frame(&frame).map_err(|e| e.to_string())?;
+                done_frames += 1;
+                if total_frames > 0 {
+                    let pct = ((done_frames * 95) / total_frames).clamp(1, 95) as u32;
+                    TRANSCODE_PROGRESS.store(pct, Ordering::Relaxed);
+                }
+            }
+            encoder.finish().map_err(|e| e.to_string())
+        })();
+        drop(encoder);
+        drop(decoder);
+        if let Err(e) = encode_res {
+            let _ = std::fs::remove_file(&partial_video);
+            return Err(e);
+        }
+        TRANSCODE_PROGRESS.store(97, Ordering::Relaxed);
+        if info.audio.is_some() {
+            let partial_muxed = target_path.with_extension("1080p.muxed.mp4");
+            let mux_res = concat_media::audio::mux(&partial_video, Path::new(&source), &partial_muxed)
+                .map_err(|e| e.to_string());
+            let _ = std::fs::remove_file(&partial_video);
+            match mux_res {
+                Ok(()) => std::fs::rename(&partial_muxed, target_path).map_err(|e| e.to_string())?,
+                Err(e) => {
+                    let _ = std::fs::remove_file(&partial_muxed);
+                    return Err(e);
+                }
+            }
+        } else {
+            std::fs::rename(&partial_video, target_path).map_err(|e| e.to_string())?;
+        }
+        TRANSCODE_PROGRESS.store(100, Ordering::Relaxed);
+        Ok(())
+    })();
+    if result.is_err() {
+        TRANSCODE_PROGRESS.store(0, Ordering::Relaxed);
+    }
+    result.map_err(MobileError::Failed)
 }
 
 /// Gives back memory kept for later - decoded frames, readers - for when the

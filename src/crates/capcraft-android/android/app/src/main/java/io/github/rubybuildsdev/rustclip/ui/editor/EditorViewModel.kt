@@ -21,7 +21,10 @@ import io.github.rubybuildsdev.rustclip.core.pause
 import io.github.rubybuildsdev.rustclip.core.play
 import io.github.rubybuildsdev.rustclip.core.positionUs
 import io.github.rubybuildsdev.rustclip.core.seek
+import io.github.rubybuildsdev.rustclip.core.isHighResVideo
 import io.github.rubybuildsdev.rustclip.core.still
+import io.github.rubybuildsdev.rustclip.core.transcodeProgress
+import io.github.rubybuildsdev.rustclip.core.transcodeTo1080p
 import io.github.rubybuildsdev.rustclip.engine.Media
 import io.github.rubybuildsdev.rustclip.engine.Threads
 import io.github.rubybuildsdev.rustclip.engine.toBitmap
@@ -432,23 +435,75 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         edit(select = { it.createdId.ifEmpty { null } }) { addShape(playhead, 3_000_000, style.toString(), name) }
     }
 
-    /** Copies picked files into the project and puts them on the main track. */
-    fun addToMain(uris: List<Uri>, atEnd: Boolean = false, after: () -> Unit = {}) {
-        val s = session ?: return
+    /** Pending 4K import waiting for the user to choose 1080p conversion or keeping 4K. */
+    data class Pending4kImport(val files: List<java.io.File>, val highResCount: Int, val onReady: (List<java.io.File>) -> Unit)
+    var pending4kPrompt: Pending4kImport? by mutableStateOf(null)
+
+    /** Resolves a pending 4K import dialog choice: converts >1080p files when [convertTo1080p] is true. */
+    fun resolve4kImport(convertTo1080p: Boolean) {
+        val pending = pending4kPrompt ?: return
+        pending4kPrompt = null
+        if (!convertTo1080p) {
+            pending.onReady(pending.files)
+            return
+        }
         viewModelScope.launch {
-            busy = "Importing"
-            val result = withContext(Threads.commands) {
-                runCatching {
-                    val ids = uris.map { uri ->
-                        val file = Media.importUri(getApplication(), path, uri)
-                        s.import(file.absolutePath).id
-                    }
-                    val at = if (atEnd) (timeline?.durationUs ?: 0L) else playhead
-                    s.addToMain(ids, at)
+            busy = "Converting to 1080p… 1%"
+            val poller = launch {
+                while (true) {
+                    val pct = runCatching { transcodeProgress().toInt() }.getOrDefault(0).coerceIn(1, 100)
+                    busy = "Converting to 1080p… $pct%"
+                    kotlinx.coroutines.delay(250)
                 }
             }
+            val converted = withContext(Threads.commands) {
+                runCatching {
+                    pending.files.map { file ->
+                        if (isHighResVideo(file.absolutePath)) {
+                            val out = Media.uniqueFile(file.parentFile ?: java.io.File(path), file.nameWithoutExtension + "_1080p.mp4")
+                            transcodeTo1080p(file.absolutePath, out.absolutePath)
+                            runCatching { file.delete() }
+                            out
+                        } else file
+                    }
+                }
+            }
+            poller.cancel()
             busy = null
-            result.onSuccess { timeline = it; scheduleSave(); after() }.onFailure { fail(it) }
+            converted.onSuccess { pending.onReady(it) }.onFailure { fail(it) }
+        }
+    }
+
+    /** Copies picked files into the project and puts them on the main track (prompting if any clip is >1080p). */
+    fun addToMain(uris: List<Uri>, atEnd: Boolean = false, after: () -> Unit = {}) {
+        val s = session ?: return
+        fun commit(files: List<java.io.File>) {
+            viewModelScope.launch {
+                busy = "Importing"
+                val result = withContext(Threads.commands) {
+                    runCatching {
+                        val ids = files.map { s.import(it.absolutePath).id }
+                        val at = if (atEnd) (timeline?.durationUs ?: 0L) else playhead
+                        s.addToMain(ids, at)
+                    }
+                }
+                busy = null
+                result.onSuccess { timeline = it; scheduleSave(); after() }.onFailure { fail(it) }
+            }
+        }
+        viewModelScope.launch {
+            busy = "Importing"
+            val copied = withContext(Threads.commands) {
+                runCatching { uris.map { Media.importUri(getApplication(), path, it) } }
+            }
+            val files = copied.getOrElse { busy = null; fail(it); return@launch }
+            val highRes = withContext(Threads.commands) { files.count { runCatching { isHighResVideo(it.absolutePath) }.getOrDefault(false) } }
+            busy = null
+            if (highRes > 0) {
+                pending4kPrompt = Pending4kImport(files, highRes, ::commit)
+            } else {
+                commit(files)
+            }
         }
     }
 
@@ -489,21 +544,34 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     /** Copies a picked file into the project and adds it as an overlay or as sound (a video's sound alone). */
     fun addFile(uri: Uri, asAudio: Boolean) {
         val s = session ?: return
+        fun commit(file: java.io.File) {
+            viewModelScope.launch {
+                busy = "Importing"
+                val result = withContext(Threads.commands) {
+                    runCatching {
+                        if (asAudio) s.addAudio(s.importSound(file.absolutePath).id, playhead)
+                        else s.addOverlay(s.import(file.absolutePath).id, playhead)
+                    }
+                }
+                busy = null
+                result.onSuccess { v ->
+                    timeline = v
+                    selected = v.createdId.ifEmpty { null }
+                    scheduleSave()
+                }.onFailure { fail(it) }
+            }
+        }
         viewModelScope.launch {
             busy = "Importing"
-            val result = withContext(Threads.commands) {
-                runCatching {
-                    val file = Media.importUri(getApplication(), path, uri)
-                    if (asAudio) s.addAudio(s.importSound(file.absolutePath).id, playhead)
-                    else s.addOverlay(s.import(file.absolutePath).id, playhead)
-                }
-            }
+            val copied = withContext(Threads.commands) { runCatching { Media.importUri(getApplication(), path, uri) } }
+            val file = copied.getOrElse { busy = null; fail(it); return@launch }
+            val highRes = !asAudio && withContext(Threads.commands) { runCatching { isHighResVideo(file.absolutePath) }.getOrDefault(false) }
             busy = null
-            result.onSuccess { v ->
-                timeline = v
-                selected = v.createdId.ifEmpty { null }
-                scheduleSave()
-            }.onFailure { fail(it) }
+            if (highRes) {
+                pending4kPrompt = Pending4kImport(listOf(file), 1) { commit(it.first()) }
+            } else {
+                commit(file)
+            }
         }
     }
 

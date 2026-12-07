@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.rubybuildsdev.rustclip.core.Motion
-import io.github.rubybuildsdev.rustclip.core.proxiesBusy
+import io.github.rubybuildsdev.rustclip.core.proxyProgress
 import io.github.rubybuildsdev.rustclip.engine.Media
 import io.github.rubybuildsdev.rustclip.engine.Threads
 import io.github.rubybuildsdev.rustclip.engine.clock
@@ -186,6 +186,35 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
         if (vm.fullscreen) FullscreenPreview(vm)
         if (vm.exportSheet) ExportSheet(vm, onExport = ::export)
         if (vm.editingCover) CoverEditor(vm, onClose = { vm.editingCover = false })
+        vm.pending4kPrompt?.let {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = {},
+                containerColor = Palette.Timeline,
+                titleContentColor = Palette.Text,
+                textContentColor = Palette.TextSecondary,
+                title = { Text("4K video detected", style = Type.BodyStrong) },
+                text = {
+                    Text(
+                        "4K video uses heavy RAM and may stutter or force close on 4 GB devices. Convert a 1080p copy for smooth editing, or keep 4K?",
+                        style = Type.Small,
+                    )
+                },
+                confirmButton = {
+                    Text(
+                        "Convert to 1080p",
+                        style = Type.BodyStrong.copy(color = Palette.Accent),
+                        modifier = Modifier.clickable { vm.resolve4kImport(true) }.padding(12.dp),
+                    )
+                },
+                dismissButton = {
+                    Text(
+                        "Keep 4K",
+                        style = Type.Body.copy(color = Palette.TextSecondary),
+                        modifier = Modifier.clickable { vm.resolve4kImport(false) }.padding(12.dp),
+                    )
+                },
+            )
+        }
         vm.busy?.let { Busy(it) }
         if (exporting) {
             ExportScreen(vm, onClose = { exporting = false }, onHome = { exporting = false; leave() })
@@ -300,16 +329,16 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
                 PreviewOverlay(vm, Modifier.fillMaxSize())
             }
         }
-        var preparingProxy by remember { mutableStateOf(false) }
+        var proxyPct by remember { mutableStateOf(0) }
         LaunchedEffect(t.revision) {
             while (isActive) {
-                val busy = runCatching { proxiesBusy() }.getOrDefault(false)
-                preparingProxy = busy
-                if (!busy) break
-                delay(500)
+                val pct = runCatching { proxyProgress().toInt() }.getOrDefault(0)
+                proxyPct = pct
+                if (pct == 0) break
+                delay(300)
             }
         }
-        if (preparingProxy) {
+        if (proxyPct > 0) {
             Row(
                 Modifier
                     .align(Alignment.TopCenter)
@@ -321,7 +350,7 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
             ) {
                 CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Preparing 4K preview…", style = Type.Small.copy(color = Palette.Text))
+                Text("Preparing 4K preview… ${proxyPct}%", style = Type.Small.copy(color = Palette.Text))
             }
         }
         if (t.rows.all { it.clips.isEmpty() }) {
