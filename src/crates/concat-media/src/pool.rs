@@ -56,7 +56,8 @@ use crate::probe;
 /// How far ahead of a reader's position a request may be and still be worth
 /// decoding forward to, rather than seeking. Two seconds of 30fps material is
 /// sixty decodes - comparable to a seek, and exact.
-const ROLL_FORWARD_FRAMES: i64 = 60;
+// shortcut: 300 frames (5s at 60fps) prevents forward skips from seeking backward to keyframe 0 and re-decoding from 00:00
+const ROLL_FORWARD_FRAMES: i64 = 300;
 
 /// Warm readers one file at one level may hold: enough for the two sides of
 /// a transition within a file and a scrub elsewhere in it, few enough that

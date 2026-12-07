@@ -611,9 +611,14 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     fun start() {
         val end = timeline?.durationUs ?: 0L
         if (end <= 0) return
-        val from = if (playhead >= end - 30_000) 0L else playhead
+        val restarting = playhead >= end - 30_000
+        val from = if (restarting) 0L else playhead
+        if (restarting) playhead = 0L
         viewModelScope.launch {
-            withContext(Threads.commands) { runCatching { play(from) } }
+            withContext(Threads.commands) {
+                if (restarting) runCatching { seek(0L) }
+                runCatching { play(from) }
+            }
             playhead = from
             playing = true
         }
