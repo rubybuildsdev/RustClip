@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.drawText
@@ -331,6 +333,9 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
             } else if (!vm.fullscreen) {
                 PreviewOverlay(vm, Modifier.fillMaxSize())
             }
+            if (vm.safeZone != SafeZoneLayout.Off) {
+                SafeZoneOverlay(vm.safeZone, Modifier.fillMaxSize())
+            }
         }
         var proxyPct by remember { mutableStateOf(0) }
         LaunchedEffect(t.revision) {
@@ -509,6 +514,61 @@ private fun PlayBar(vm: EditorViewModel) {
         Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clickable { vm.fullscreen = true }, contentAlignment = Alignment.Center) {
                 Glyph(LucideIcons.Expand, Palette.DockText, size = 24.dp, description = "Full screen")
+            }
+            var layoutMenu by remember { mutableStateOf(false) }
+            Box {
+                val active = vm.safeZone != SafeZoneLayout.Off
+                Row(
+                    Modifier
+                        .height(34.dp)
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable { layoutMenu = true }
+                        .padding(horizontal = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Glyph(
+                        LucideIcons.LayoutTemplate,
+                        if (active) Palette.Accent else Palette.DockText,
+                        size = 20.dp,
+                        description = stringResource(R.string.safezone_title),
+                    )
+                    if (active) {
+                        Spacer(Modifier.width(4.dp))
+                        Text(vm.safeZone.shortTag, style = Type.Small.copy(color = Palette.Accent, fontSize = 11.sp))
+                    }
+                }
+                DropdownMenu(
+                    expanded = layoutMenu,
+                    onDismissRequest = { layoutMenu = false },
+                    containerColor = Palette.Panel,
+                ) {
+                    val items = listOf(
+                        SafeZoneLayout.Off to R.string.safezone_off,
+                        SafeZoneLayout.TikTok to R.string.safezone_tiktok,
+                        SafeZoneLayout.InstagramReels to R.string.safezone_reels,
+                        SafeZoneLayout.YouTubeShorts to R.string.safezone_shorts,
+                    )
+                    for ((option, labelRes) in items) {
+                        val selected = vm.safeZone == option
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    stringResource(labelRes),
+                                    style = Type.Body.copy(color = if (selected) Palette.Accent else Palette.Text),
+                                )
+                            },
+                            trailingIcon = if (selected) {
+                                { Glyph(LucideIcons.Check, Palette.Accent, size = 16.dp) }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                vm.safeZone = option
+                                layoutMenu = false
+                            },
+                        )
+                    }
+                }
             }
         }
         Box(Modifier.size(44.dp).clickable { vm.togglePlay() }, contentAlignment = Alignment.Center) {

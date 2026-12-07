@@ -104,4 +104,9 @@
     <string name="export_notif_title">Exporting video</string>
     <string name="picker_partial_banner">RustClip can see only the photos and videos you chose</string>
     <string name="picker_manage">Manage</string>
+    <string name="safezone_title">Layout guide</string>
+    <string name="safezone_off">Off</string>
+    <string name="safezone_tiktok">TikTok</string>
+    <string name="safezone_reels">Instagram Reels</string>
+    <string name="safezone_shorts">YouTube Shorts</string>
 </resources>
