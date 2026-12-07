@@ -157,6 +157,14 @@ fn writing() -> &'static Mutex<HashSet<PathBuf>> {
     WRITING.get_or_init(|| Mutex::new(HashSet::new()))
 }
 
+/// Whether any proxy is currently being encoded in the background.
+pub fn is_writing() -> bool {
+    !writing()
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .is_empty()
+}
+
 /// Removes the proxies under `project` that `keep` does not name: the
 /// copies of media no longer in the project, or read as a range they no
 /// longer are. Nothing else sweeps this folder, and a proxy is a
@@ -228,15 +236,16 @@ pub fn write(
         },
         preset: "veryfast".to_owned(),
         crf: 23,
-        // A proxy is a working copy: the CRF says how good, and no
-        // bitrate target ever applies to it.
-        rate_mode: RateMode::Vbr,
-        bitrate_kbps: 0,
+        // Android's MediaCodec needs an explicit bitrate target and hardware flag for reliable proxy encoding.
+        rate_mode: if cfg!(target_os = "android") {
+            RateMode::Average
+        } else {
+            RateMode::Vbr
+        },
+        bitrate_kbps: if cfg!(target_os = "android") { 4000 } else { 0 },
         ten_bit: false,
         color_range: ColorRange::Limited,
-        // HEVC in ten bits costs the CPU far more than H.264 does; the
-        // media engine does it for nothing where there is one.
-        hardware: hdr,
+        hardware: hdr || cfg!(target_os = "android"),
         threads: 2,
         software_only: false,
     };

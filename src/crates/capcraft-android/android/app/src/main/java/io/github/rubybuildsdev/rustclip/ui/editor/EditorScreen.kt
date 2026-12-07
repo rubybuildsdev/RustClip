@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.rubybuildsdev.rustclip.core.Motion
+import io.github.rubybuildsdev.rustclip.core.proxiesBusy
 import io.github.rubybuildsdev.rustclip.engine.Media
 import io.github.rubybuildsdev.rustclip.engine.Threads
 import io.github.rubybuildsdev.rustclip.engine.clock
@@ -297,6 +298,30 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
                 io.github.rubybuildsdev.rustclip.ui.editor.panels.CutoutSurface(vm, Modifier.fillMaxSize())
             } else if (!vm.fullscreen) {
                 PreviewOverlay(vm, Modifier.fillMaxSize())
+            }
+        }
+        var preparingProxy by remember { mutableStateOf(false) }
+        LaunchedEffect(t.revision) {
+            while (isActive) {
+                val busy = runCatching { proxiesBusy() }.getOrDefault(false)
+                preparingProxy = busy
+                if (!busy) break
+                delay(500)
+            }
+        }
+        if (preparingProxy) {
+            Row(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xCC181818))
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp)
+                Spacer(Modifier.width(8.dp))
+                Text("Preparing 4K preview…", style = Type.Small.copy(color = Palette.Text))
             }
         }
         if (t.rows.all { it.clips.isEmpty() }) {

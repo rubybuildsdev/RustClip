@@ -194,6 +194,12 @@ pub fn engine_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
 }
 
+/// Whether a 4K playback proxy is currently being prepared in the background.
+#[uniffi::export]
+pub fn proxies_busy() -> bool {
+    concat_host::proxy::is_writing()
+}
+
 /// Gives back memory kept for later - decoded frames, readers - for when the
 /// editor closes or the system asks the app to use less.
 #[uniffi::export]
