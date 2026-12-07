@@ -452,8 +452,14 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                         skipped = 0
                         since = now
                     }
-                    readyFrame = frame + 1
-                    ready = make(readyFrame)
+                    // shortcut: only prefetch frame+1 when ahead of the clock; prefetching while behind discards 50% of rendered frames
+                    if (frameAt(vm.playhead) == frame) {
+                        readyFrame = frame + 1
+                        ready = make(readyFrame)
+                    } else {
+                        readyFrame = -1L
+                        ready = null
+                    }
                 }
             }
         } else {

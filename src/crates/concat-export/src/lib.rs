@@ -2416,6 +2416,37 @@ impl PreviewSources {
     /// The frame as raw RGBA, drawn on the shared headless compositor: the
     /// monitor's picture where the window has no device of its own.
     pub fn pixels(&self) -> Result<Vec<u8>, String> {
+        // shortcut: skip Vulkan upload -> render -> staging readback -> device.poll(Wait)
+        // when the frame is a single plain opaque SDR layer matching the output size
+        if self.treatments.is_empty()
+            && self.transitions.is_empty()
+            && self.plan.treatments.is_empty()
+            && self.plan.output == Signal::Sdr
+            && self.plan.layers.len() == 1
+        {
+            let layer = &self.plan.layers[0];
+            if let Some(frame) = &layer.source
+                && frame.width() == self.plan.width
+                && frame.height() == self.plan.height
+                && frame.depth() == concat_core::frame::Depth::Eight
+                && frame.signal() == Signal::Sdr
+                && frame.pixels().len() == (self.plan.width as usize) * (self.plan.height as usize) * 4
+                && layer.warp == concat_render::Warp::NONE
+                && layer.crop == concat_render::Crop::NONE
+                && !layer.flip_h
+                && !layer.flip_v
+                && layer.transform == Transform::default()
+                && layer.effects.is_empty()
+                && layer.mask.is_none()
+                && layer.shape.is_none()
+                && layer.transitions.is_empty()
+                && layer.blend == concat_core::timeline::Blend::Normal
+                && (layer.opacity - 1.0).abs() < 1e-4
+                && (layer.overscan - 1.0).abs() < 1e-4
+            {
+                return Ok(frame.pixels().to_vec());
+            }
+        }
         headless(|gpu| self.composite(gpu).into_pixels())
     }
 
