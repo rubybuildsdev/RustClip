@@ -322,6 +322,23 @@ impl Monitor {
         sources.pixels()
     }
 
+    /// Like [`Monitor::frame`], but returns `(width, height, rgba)` directly from the decoded
+    /// source level when no GPU compositing is needed (eliminating Vulkan upload + readback stall).
+    pub fn frame_sized(
+        &self,
+        clips: Arc<Vec<ExportClip>>,
+        settings: &DocumentSettings,
+        spec: FrameSpec,
+    ) -> Result<(u32, u32, Vec<u8>), String> {
+        let plan = self.plan_for(clips, settings, spec);
+        let sources =
+            concat_export::preview_sources_of(&self.pool, &plan, spec.time, spec.reading())?;
+        if let Some(plain) = sources.plain_frame() {
+            return Ok(plain);
+        }
+        Ok((spec.width, spec.height, sources.pixels()?))
+    }
+
     /// Decode-ahead for the playback stream: hands the scheduler the next
     /// `frames` instants after `spec.time`, so the following
     /// [`Monitor::frame`] pulls are cache hits instead of decode waits.

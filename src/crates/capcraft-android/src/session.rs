@@ -1163,9 +1163,9 @@ impl MobileSession {
             color_space,
             canvas: settings.canvas,
         };
-        let rgba = context
+        let (out_w, out_h, rgba) = context
             .monitor
-            .frame(Arc::clone(&clips), &settings, spec)
+            .frame_sized(Arc::clone(&clips), &settings, spec)
             .map_err(MobileError::Failed)?;
         // A drag goes either way, and its next instant is a cheap read of
         // the scrub copy: nothing is decoded ahead of it.
@@ -1183,8 +1183,8 @@ impl MobileSession {
             std::thread::spawn(move || monitor.prefetch(clips, &settings, spec, ahead));
         }
         Ok(Picture {
-            width,
-            height,
+            width: out_w,
+            height: out_h,
             rgba,
         })
     }

@@ -2415,9 +2415,9 @@ impl PreviewSources {
 
     /// The frame as raw RGBA, drawn on the shared headless compositor: the
     /// monitor's picture where the window has no device of its own.
-    pub fn pixels(&self) -> Result<Vec<u8>, String> {
-        // shortcut: skip Vulkan upload -> render -> staging readback -> device.poll(Wait)
-        // when the frame is a single plain opaque SDR layer matching the output size
+    /// Zero-GPU-roundtrip fast path: returns `(width, height, rgba)` directly when the frame is a
+    /// single plain opaque SDR layer matching the output aspect ratio, bypassing Vulkan upload + readback.
+    pub fn plain_frame(&self) -> Option<(u32, u32, Vec<u8>)> {
         if self.treatments.is_empty()
             && self.transitions.is_empty()
             && self.plan.treatments.is_empty()
@@ -2426,11 +2426,12 @@ impl PreviewSources {
         {
             let layer = &self.plan.layers[0];
             if let Some(frame) = &layer.source
-                && frame.width() == self.plan.width
-                && frame.height() == self.plan.height
                 && frame.depth() == concat_core::frame::Depth::Eight
                 && frame.signal() == Signal::Sdr
-                && frame.pixels().len() == (self.plan.width as usize) * (self.plan.height as usize) * 4
+                && frame.pixels().len() == (frame.width() as usize) * (frame.height() as usize) * 4
+                && (u64::from(frame.width()) * u64::from(self.plan.height))
+                    .abs_diff(u64::from(frame.height()) * u64::from(self.plan.width))
+                    <= u64::from(frame.width().max(frame.height())) * 2
                 && layer.warp == concat_render::Warp::NONE
                 && layer.crop == concat_render::Crop::NONE
                 && !layer.flip_h
@@ -2444,8 +2445,18 @@ impl PreviewSources {
                 && (layer.opacity - 1.0).abs() < 1e-4
                 && (layer.overscan - 1.0).abs() < 1e-4
             {
-                return Ok(frame.pixels().to_vec());
+                return Some((frame.width(), frame.height(), frame.pixels().to_vec()));
             }
+        }
+        None
+    }
+
+    pub fn pixels(&self) -> Result<Vec<u8>, String> {
+        if let Some((w, h, pixels)) = self.plain_frame()
+            && w == self.plan.width
+            && h == self.plan.height
+        {
+            return Ok(pixels);
         }
         headless(|gpu| self.composite(gpu).into_pixels())
     }
