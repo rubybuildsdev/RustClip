@@ -330,13 +330,41 @@ impl Monitor {
         settings: &DocumentSettings,
         spec: FrameSpec,
     ) -> Result<(u32, u32, Vec<u8>), String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+        let t0 = Instant::now();
         let plan = self.plan_for(clips, settings, spec);
         let sources =
             concat_export::preview_sources_of(&self.pool, &plan, spec.time, spec.reading())?;
-        if let Some(plain) = sources.plain_frame() {
-            return Ok(plain);
+        let decode_ms = t0.elapsed().as_millis();
+        let t1 = Instant::now();
+        let (out_w, out_h, rgba, fast) = if let Some((w, h, pixels)) = sources.plain_frame() {
+            (w, h, pixels, true)
+        } else {
+            (spec.width, spec.height, sources.pixels()?, false)
+        };
+        if spec.moving {
+            static LAST_LOG_MS: AtomicU64 = AtomicU64::new(0);
+            let now_ms = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_or(0, |d| d.as_millis() as u64);
+            let prev = LAST_LOG_MS.load(Ordering::Relaxed);
+            if now_ms.saturating_sub(prev) >= 2000
+                && LAST_LOG_MS
+                    .compare_exchange(prev, now_ms, Ordering::Relaxed, Ordering::Relaxed)
+                    .is_ok()
+            {
+                let render_ms = t1.elapsed().as_millis();
+                let total_ms = t0.elapsed().as_millis();
+                log::info!(
+                    "perf: {out_w}x{out_h} (ask {}x{}) fast={fast} decode={decode_ms}ms render={render_ms}ms total={total_ms}ms",
+                    spec.width,
+                    spec.height
+                );
+            }
         }
-        Ok((spec.width, spec.height, sources.pixels()?))
+        Ok((out_w, out_h, rgba))
     }
 
     /// Decode-ahead for the playback stream: hands the scheduler the next

@@ -1174,6 +1174,16 @@ impl Decoder {
         Ok(())
     }
 
+    /// Skips `libavfilter`/`swscale` RGBA conversion and allocation for
+    /// intermediate frames earlier than `to` when rolling forward past
+    /// skipped playback frames.
+    pub fn skip_until(&mut self, to: Rational) {
+        if !self.options.keyframes_only {
+            self.discard_before = Some(to);
+            self.short = None;
+        }
+    }
+
     /// The next picture out of the codec, or `None` at the end of the file.
     /// After a seek the first is the picture on screen at the target: the
     /// one stamped there, or the last one before it when none is - frames

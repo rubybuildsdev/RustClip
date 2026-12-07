@@ -1156,6 +1156,16 @@ impl ReaderPool {
         // one past is kept for the reader to hand out next. Answering with
         // the frame past showed a recording's next movement up to the
         // length of the pause early (#457).
+        // shortcut: when rolling forward past skipped frames (e.g. 60fps playback),
+        // skip libavfilter/swscale RGBA conversion on intermediate frames to break the 0.2fps death spiral
+        if !facts.still
+            && reader.ahead.is_none()
+            && reader.next_index != i64::MIN
+            && target > reader.next_index
+        {
+            reader.decoder.skip_until(rate.time_of_frame(target));
+        }
+
         let mut latest: Option<Arc<Frame>> = None;
         let mut reached = i64::MIN;
         while let Some((index, frame, fresh)) = reader.next_frame(rate)? {
