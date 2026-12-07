@@ -677,6 +677,13 @@ struct PooledTexture {
 /// memory outright, so a quarter.
 pub fn pool_budget_for(device: wgpu::DeviceType) -> u64 {
     const MB: u64 = 1024 * 1024;
+    #[cfg(target_os = "android")]
+    {
+        let _ = device;
+        // shortcut: mobile GPUs share unified RAM; 256 MB triggers Android LMK alongside decoded frames
+        return 64 * MB;
+    }
+    #[cfg(not(target_os = "android"))]
     match device {
         wgpu::DeviceType::DiscreteGpu => 512 * MB,
         wgpu::DeviceType::Cpu => 128 * MB,

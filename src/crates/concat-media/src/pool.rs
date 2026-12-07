@@ -711,6 +711,13 @@ impl ReaderPool {
     /// Unknown memory gets the 512 MB the pool always had.
     pub fn frame_budget(total_memory: Option<u64>) -> usize {
         const MB: u64 = 1024 * 1024;
+        #[cfg(target_os = "android")]
+        let bytes = match total_memory {
+            // shortcut: cap Android decoded-frame cache at 64 MB so ColorOS/Android LMK does not kill the app
+            Some(total) => (total / 64).clamp(32 * MB, 64 * MB),
+            None => 48 * MB,
+        };
+        #[cfg(not(target_os = "android"))]
         let bytes = match total_memory {
             Some(total) => (total / 16).clamp(256 * MB, 1024 * MB),
             None => 512 * MB,
@@ -722,7 +729,11 @@ impl ReaderPool {
     /// [`ReaderPool::frame_budget`]. Eight warm readers at most, and those
     /// not asked for in a while are closed by [`ReaderPool::close_idle`].
     pub fn sized_for(total_memory: Option<u64>) -> Self {
-        Self::new(Self::frame_budget(total_memory), 8)
+        #[cfg(target_os = "android")]
+        let warm = 3;
+        #[cfg(not(target_os = "android"))]
+        let warm = 8;
+        Self::new(Self::frame_budget(total_memory), warm)
     }
 
     /// Closes the warm readers nobody has asked for in `idle`, and that no
