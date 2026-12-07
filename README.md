@@ -1,190 +1,140 @@
 <p align="center">
-  <img src="docs/images/rustclip-512.png" alt="RustClip's app icon" width="128">
+  <img src="docs/images/rustclip-512.png" alt="RustClip app icon" width="128">
 </p>
 
-<h1 align="center">RustClip for Android</h1>
+<h1 align="center">RustClip</h1>
 
 <p align="center">
-  <b>RustClip is an open-source local video editor for Android.</b><br>
-  Built on Concat's Rust engine; credits to <a href="https://github.com/jub0t">jub0t</a>, the Concat contributors, and upstream CapCraft contributors.
-</p>
-
-<p align="center">
-  <a href="https://github.com/rubybuildsdev/rustclip/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="60"></a>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/rubybuildsdev/rustclip"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="60"></a>
+  <b>Open-source, 100% local video editor for Android powered by Rust and Jetpack Compose.</b><br>
+  No accounts, no cloud uploads, no ads — everything runs directly on your device.
 </p>
 
 <p align="center">
-  <img alt="Rust engine" src="https://img.shields.io/badge/engine-Rust-lightblue?style=flat&logo=rust&logoColor=white">
-  <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/UI-Kotlin%20%C2%B7%20Jetpack%20Compose-blue?style=flat">
-  <img alt="Minimum: Android 10 (API 29)" src="https://img.shields.io/badge/min-Android%2010%20%28API%2029%29-blue?style=flat">
+  <a href="https://github.com/rubybuildsdev/rustclip/releases"><img src="https://raw.githubusercontent.com/Kunzisoft/Github-badge/main/get-it-on-github.png" alt="Get it on GitHub" height="54"></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/rubybuildsdev/rustclip"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" alt="Get it on Obtainium" height="54"></a>
+</p>
+
+<p align="center">
+  <img alt="Rust engine" src="https://img.shields.io/badge/engine-Rust-orange?style=flat&logo=rust&logoColor=white">
+  <img alt="Kotlin and Jetpack Compose" src="https://img.shields.io/badge/UI-Kotlin%20%C2%B7%20Jetpack%20Compose-7F52FF?style=flat&logo=kotlin&logoColor=white">
+  <img alt="Minimum: Android 10 (API 29)" src="https://img.shields.io/badge/min-Android%2010%20%28API%2029%29-3DDC84?style=flat&logo=android&logoColor=white">
   <img alt="Target: Android 16 (API 36)" src="https://img.shields.io/badge/target-Android%2016%20%28API%2036%29-blue?style=flat">
   <img alt="License: AGPL-3.0-or-later" src="https://img.shields.io/badge/license-AGPL--3.0--or--later-blue?style=flat">
-  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-lightblue?style=flat">
+  <img alt="Status: beta" src="https://img.shields.io/badge/status-beta-lightgrey?style=flat">
 </p>
 
 <p align="center">
-  <a href="#editing">Editing</a> ·
-  <a href="#filters-effects-and-transitions">Filters, effects &amp; transitions</a> ·
-  <a href="#text-and-stickers">Text &amp; stickers</a> ·
-  <a href="#captions-and-sound">Captions &amp; sound</a> ·
-  <a href="#export-and-home">Export &amp; Home</a> ·
-  <a href="#planned-features">Planned features</a> ·
-  <a href="#building-instructions">Building</a>
+  <a href="#screenshots">Screenshots</a> ·
+  <a href="#features">Features</a> ·
+  <a href="#installation">Installation</a> ·
+  <a href="#building-from-source">Building</a> ·
+  <a href="#license--credits">License</a>
 </p>
 
-<br>
+## Screenshots
 
 <p align="center">
-  <img src="docs/images/editor.png" alt="The editor: a moving gradient test clip with the title Made with RustClip on a pink plate and a yellow WOW sticker, the transport row, and the timeline with the main track, a sticker row, a Rainbow effect row and Add audio, over the tools Edit, Audio, Text, Effects, Overlay, Captions, Filters, Adjust and Stickers" width="250">
-  <br>
-  <sub>The editor: the preview, the transport row, a timeline with rows for text, stickers, effects and sound, and the tools.</sub>
+  <img src="docs/images/editor.png" alt="RustClip editor timeline, preview, and toolbars" width="240">
 </p>
 
-<br>
-
-## Editing
-
 <table align="center">
-<tr>
-<td align="center"><img src="docs/images/clip-tools.png" alt="A clip selected on the main track with its trim handles and length, and the clip tools: Split, Volume, Animations, Effects, Delete, Speed, Beats and Crop" width="250"></td>
-<td align="center"><img src="docs/images/sounds.png" alt="The Sound FX panel: a search field, the kinds Swooshes, Pops, Bells, Booms, Game, Cartoon and Transition, and the sounds Whoosh, Swoosh down, Whip, Riser, Fall and Pop, each with its length and an add button" width="250"></td>
-</tr>
-<tr>
-<td align="center"><sub>A clip selected: split, volume, animations, speed, crop and more</sub></td>
-<td align="center"><sub>Sound effects, made by the app</sub></td>
-</tr>
+  <tr>
+    <td align="center"><img src="docs/images/home.png" alt="Home screen and tools" width="220"></td>
+    <td align="center"><img src="docs/images/clip-tools.png" alt="Clip editing tools" width="220"></td>
+    <td align="center"><img src="docs/images/export.png" alt="Export settings (480p to 4K, 24 to 60 fps, GIF, Photo)" width="220"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Home &amp; project tools</sub></td>
+    <td align="center"><sub>Clip tools: split, speed, crop &amp; more</sub></td>
+    <td align="center"><sub>Export: 480p–4K, 24–60 fps, GIF &amp; photo</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/filters.png" alt="80+ live-previewed filters" width="220"></td>
+    <td align="center"><img src="docs/images/effects.png" alt="Video effects shelves" width="220"></td>
+    <td align="center"><img src="docs/images/transitions.png" alt="Animated clip transitions" width="220"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>80+ filters with live preview</sub></td>
+    <td align="center"><sub>Video effects</sub></td>
+    <td align="center"><sub>Animated transitions</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/text.png" alt="Text templates, fonts, styles and animations" width="220"></td>
+    <td align="center"><img src="docs/images/stickers.png" alt="Stickers, labels and doodles" width="220"></td>
+    <td align="center"><img src="docs/images/captions.png" alt="On-device auto captions" width="220"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Text templates, fonts &amp; animations</sub></td>
+    <td align="center"><sub>Stickers &amp; labels</sub></td>
+    <td align="center"><sub>On-device auto captions</sub></td>
+  </tr>
 </table>
 
-<br>
+## Features
 
-## Filters, effects and transitions
-
-<table align="center">
-<tr>
-<td align="center"><img src="docs/images/filters.png" alt="The Filters panel on the Cinematic shelf: None, Teal &amp; Orange, Moody (chosen) and Cool Blue, each a preview of the clip itself, and an intensity slider with Apply to all" width="250"></td>
-<td align="center"><img src="docs/images/effects.png" alt="The Video effects panel: the shelves Motion, Light, Distort, Retro, Stylize, Split and Blur, and the effects Shake, Flash, Pulse, Glitch, VHS, Old Film and Rainbow, each previewed on the frame" width="250"></td>
-</tr>
-<tr>
-<td align="center"><sub>80+ filters, previewed on the clip</sub></td>
-<td align="center"><sub>Video effects, on a clip or on a row of their own</sub></td>
-</tr>
-</table>
-
-<p align="center">
-  <img src="docs/images/transitions.png" alt="The Transitions panel at a cut: None, Dissolve, Blur Dissolve, Film Burn, Zoom, Slide, Push, Spin, Swirl, Glitch, RGB Split, Linear Wipe, Iris, Shape Wipe, Light Leak and Cube, every tile animating with the two clips" width="250">
-  <br>
-  <sub>Transitions, every tile animated with your own clips.</sub>
-</p>
-
-<br>
-
-## Text and stickers
-
-<table align="center">
-<tr>
-<td align="center"><img src="docs/images/text.png" alt="The text sheet for Made with RustClip: the Templates, Fonts, Styles, Effects, Animations and Bubbles tabs, and templates such as BIG NEWS, Weekend, SALE, Day One, WOW!, ROAD TRIP, Cheers, LIVE, TOP 5, Sunday, Oh no!, Ready?, vibes, Chapter 1 and THE END" width="250"></td>
-<td align="center"><img src="docs/images/stickers.png" alt="The Stickers panel on its Labels shelf: NEW, SALE, LIVE, WOW, OMG, LOL, HOT and TOP 10, with the WOW label placed on the preview" width="250"></td>
-</tr>
-<tr>
-<td align="center"><sub>Text: templates, fonts, styles, word art, animations and bubbles</sub></td>
-<td align="center"><sub>Stickers, labels and doodles, drawn by the app</sub></td>
-</tr>
-</table>
-
-<br>
-
-## Captions and sound
-
-<p align="center">
-  <img src="docs/images/captions.png" alt="Captions made on the phone from a speech test clip: The quick brown fox jumps over on a black plate, a row of caption clips on the timeline, and the tools Enter captions, Auto Captions, Caption templates, Auto lyrics and Import captions" width="250">
-  <br>
-  <sub>Captions, made on the phone from what is said.</sub>
-</p>
-
-<br>
-
-## Export and Home
-
-<table align="center">
-<tr>
-<td align="center"><img src="docs/images/export.png" alt="The export settings: Video, GIF and Photo tabs, and sliders for resolution (480p to 4k, set at 1080p), frame rate (24 to 60, set at 30) and bitrate, with the estimated file size" width="250"></td>
-<td align="center"><img src="docs/images/home.png" alt="Home: New video and Edit photo, a row of recent projects, and the tools AutoCut, Retouch, Photo tools, Shoot and record, Auto enhance, Cover maker, Auto captions, Remove background, Adjust speed and Audio tools" width="250"></td>
-</tr>
-<tr>
-<td align="center"><sub>Export at 480p to 4K, 24 to 60 fps, or as a GIF or photo</sub></td>
-<td align="center"><sub>Home: start a video or a photo, then your projects</sub></td>
-</tr>
-</table>
-
-<br>
-
-## Planned features
-
-RustClip is in beta.
+RustClip is currently in **beta**.
 
 | Area | Status |
 |---|---|
-| Projects from the phone's videos and photos, or shared to the app; autosave; rename, duplicate, delete | ✅ |
-| The timeline: trim, move, split, delete, duplicate, replace, multi-select, undo and redo; pinch to zoom | ✅ |
-| Speed and curves, freeze frame, reverse, volume and fades, crop, mask, chroma key, keyframes | ✅ |
-| Overlays and layers with blend modes, opacity, transform and animations | ✅ |
-| Filters, adjustments (HSL, curves, colour wheels), video effects, body effects and transitions | ✅ |
-| Text: templates, fonts, styles, word art, bubbles, animations and text to speech | ✅ |
-| Stickers, labels, shapes and drawing | ✅ |
-| Captions made on the phone, typed captions, caption templates and imported subtitles | ✅ |
-| Sound effects, voiceover, extract audio, voice effects, noise reduction and isolate voice | ✅ |
-| Remove background (a model downloaded once, run on the phone) | ✅ |
-| Aspect ratios, backgrounds, cover, AutoCut, collage | ✅ |
-| Export at 480p to 4K, 24 to 60 fps, GIF and photo, saved to the gallery and shared | ✅ |
-| 4K import option (convert copy to 1080p or keep 4K with live 1–100% proxy progress) & low-RAM Android tuning | ✅ |
-| A music library, downloadable effects and templates | ⬜ |
-| Generative AI, cloud storage, accounts | 🚫 RustClip is a local app |
+| Projects from device videos/photos or Share intent; autosave, rename, duplicate, delete | ✅ |
+| Multi-track timeline: trim, move, split, duplicate, replace, multi-select, undo/redo, pinch-to-zoom | ✅ |
+| Speed & curves, freeze frame, reverse, volume & fades, crop, mask, chroma key, keyframes | ✅ |
+| Overlays & layers with blend modes, opacity, transforms, and animations | ✅ |
+| 80+ filters, adjustments (HSL, curves, color wheels), video/body effects, and transitions | ✅ |
+| Text templates, 52 bundled fonts, styles, word art, bubbles, animations, and on-device TTS | ✅ |
+| Stickers, labels, shapes, and freehand drawing | ✅ |
+| On-device auto captions, typed captions, templates, and `.srt` import/export | ✅ |
+| Sound effects, voiceover, extract audio, voice effects, noise reduction, and voice isolation | ✅ |
+| Background removal (on-device ONNX model, downloaded once when requested) | ✅ |
+| Aspect ratios, backgrounds, cover editor, AutoCut, and collage | ✅ |
+| Export at 480p–4K, 24–60 fps, GIF, and still photo | ✅ |
+| 4K import prompt (convert to 1080p or keep 4K with 1–100% proxy progress) & low-RAM tuning | ✅ |
+| Music library, downloadable effects, and templates | ⬜ |
+| Cloud storage, accounts, generative AI | 🚫 Local-only app |
 
-<sub>✅ works today · 🚧 in progress · ⬜ not started · 🚫 not planned</sub>
+<sub>✅ Available · ⬜ Planned · 🚫 Not planned</sub>
 
-<br>
+## Installation
 
-## Building Instructions
-*One Gradle command builds the app: it compiles the Rust engine with [cargo-ndk](https://github.com/bbqsrc/cargo-ndk) and generates the Kotlin bindings. FFmpeg and sherpa-onnx are fetched and built first, once.*
-
-* Clone this repository
-* Make sure you have at least 10 GB of free disk space
-* In `src`, with `ANDROID_HOME` pointing at your Android SDK:
+- **Requirements**: Android 10 (API 29) or newer, `arm64-v8a` (64-bit ARM).
+- Download the latest APK from [Releases](https://github.com/rubybuildsdev/rustclip/releases) or install via [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/rubybuildsdev/rustclip).
+- Or install via ADB:
+  ```bash
+  adb install -r rustclip-0.0.4-beta.apk
   ```
-  scripts/ffmpeg-mobile.sh aarch64-linux-android
-  scripts/sherpa-mobile.sh aarch64-linux-android
-  eval "$(scripts/mobile-env.sh aarch64-linux-android)"
-  ```
-* then enter `src/crates/capcraft-android/android` and run `./gradlew assembleRelease`.
 
-Build time dependencies:
+## Building from Source
+
+One Gradle command compiles the Rust engine with [cargo-ndk](https://github.com/bbqsrc/cargo-ndk), generates Kotlin bindings via UniFFI, and packages the APK. You can also trigger **Actions → Release → Run workflow** on GitHub to build an APK without local setup.
+
+1. Ensure at least **10 GB** of free disk space and set `ANDROID_HOME` to your Android SDK.
+2. Build FFmpeg and fetch `sherpa-onnx` once from `src/`:
+   ```bash
+   cd src
+   scripts/ffmpeg-mobile.sh aarch64-linux-android
+   scripts/sherpa-mobile.sh aarch64-linux-android
+   eval "$(scripts/mobile-env.sh aarch64-linux-android)"
+   ```
+3. Build the release APK:
+   ```bash
+   cd crates/capcraft-android/android
+   ./gradlew assembleRelease
+   ```
 
 <details>
-  <summary>required tools</summary>
+  <summary>Build-time dependencies</summary>
 
-  ```
-      Linux or macOS (on Windows, WSL)
-      rustup (it installs the Rust release rust-toolchain.toml names)
-      rustup target add aarch64-linux-android
-      cargo install cargo-ndk --version 4.1.2 --locked
-      Android SDK (API 37) and NDK 29.0.14206865
-      JDK 17 or newer
-      cmake, make, clang (libclang-dev), curl
-  ```
+- Linux, macOS, or Windows (WSL Ubuntu)
+- `rustup` (installs the pinned toolchain in `src/rust-toolchain.toml`) + `rustup target add aarch64-linux-android`
+- `cargo install cargo-ndk --version 4.1.2 --locked`
+- Android SDK (API 37) and NDK `29.0.14206865`
+- JDK 17 or newer
+- `cmake`, `make`, `clang` (`libclang-dev`), `curl`
+
 </details>
 
-*Builds are only tested in WSL Ubuntu on Windows 11.*
+## License & Credits
 
-<br>
+Licensed under **[AGPL-3.0-or-later](LICENSE)**.
 
-## License
-
-[AGPL-3.0-or-later](LICENSE). RustClip is not affiliated with, endorsed by or connected to ByteDance or CapCut.
-
-<br>
-
-## Misc info for myself
-
-Try to use [semantic commit](https://kapeli.com/cheat_sheets/Semantic_Commits.docset/Contents/Resources/Documents/index)
-messages. Use `feat:` / `fix:` / `chore:` / `docs:` / etc.
+Built on [Concat](https://github.com/jub0t/concat)'s Rust video engine and forked from CapCraft. Credits to [jub0t](https://github.com/jub0t), the Concat contributors, and upstream CapCraft contributors. RustClip is not affiliated with, endorsed by, or connected to ByteDance or CapCut.
