@@ -241,8 +241,9 @@ pub fn mediacodec_decoder(codec: ffmpeg::codec::Id, format: Pixel) -> Option<&'s
     if !matches!(format, Pixel::YUV420P | Pixel::YUVJ420P) {
         return None;
     }
+    // shortcut: keep 8-bit H.264 on CPU software decoder; Qualcomm h264_mediacodec buffer-mode
+    // causes highlight color corruption and seek/playback stutter on mid-range Android devices
     match codec {
-        Id::H264 => Some("h264_mediacodec"),
         Id::HEVC => Some("hevc_mediacodec"),
         Id::VP9 => Some("vp9_mediacodec"),
         Id::AV1 => Some("av1_mediacodec"),
@@ -724,7 +725,7 @@ mod tests {
         assert!(hardware_wins(vt, Id::HEVC, Pixel::YUV420P10LE));
         assert!(hardware_wins(vt, Id::PRORES, Pixel::YUV422P10LE));
         let phone = HwDevice::MediaCodec;
-        assert!(hardware_wins(phone, Id::H264, Pixel::YUV420P));
+        assert!(!hardware_wins(phone, Id::H264, Pixel::YUV420P));
         assert!(hardware_wins(phone, Id::HEVC, Pixel::YUVJ420P));
         assert!(hardware_wins(phone, Id::AV1, Pixel::YUV420P));
         // Ten bits and 4:2:2 stay on the CPU, and so do codecs it has no
@@ -741,10 +742,7 @@ mod tests {
     #[test]
     fn mediacodec_decoders_are_the_named_wrappers() {
         use ffmpeg::codec::Id;
-        assert_eq!(
-            mediacodec_decoder(Id::H264, Pixel::YUV420P),
-            Some("h264_mediacodec")
-        );
+        assert_eq!(mediacodec_decoder(Id::H264, Pixel::YUV420P), None);
         assert_eq!(
             mediacodec_decoder(Id::HEVC, Pixel::YUV420P),
             Some("hevc_mediacodec")

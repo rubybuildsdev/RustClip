@@ -904,9 +904,21 @@ impl Decoder {
         // count, and a caller working in the background says how many.
         // SAFETY: the context is not opened yet, which is when threading is
         // set, and both fields are plain integers.
-        // shortcut: cap Android software decoder threads at 2; 0 (auto=8) allocates ~300 MB of 4K reference frames per decoder
+        // shortcut: cap 4K+ Android software decode at 2 threads to prevent ~300 MB reference-frame OOM,
+        // while allowing 4 threads for <=1080p so H.264 CPU playback stays smooth
         #[cfg(target_os = "android")]
-        let threads = if options.threads == 0 { 2 } else { i32::from(options.threads).min(2) };
+        let threads = {
+            let coded_pixels = unsafe {
+                let p = stream.parameters().as_ptr();
+                u64::from((*p).width.max(0) as u32) * u64::from((*p).height.max(0) as u32)
+            };
+            let max_threads = if coded_pixels > 1920 * 1080 { 2 } else { 4 };
+            if options.threads == 0 {
+                max_threads
+            } else {
+                i32::from(options.threads).min(max_threads)
+            }
+        };
         #[cfg(not(target_os = "android"))]
         let threads = i32::from(options.threads);
         unsafe {
