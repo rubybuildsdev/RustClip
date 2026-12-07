@@ -304,8 +304,9 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val boxH = with(density) { maxHeight.toPx() }
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
-        // shortcut: cap preview at 540p short side to reduce JNA copy & LMK pressure on mid-range phones; raise if GPU zero-copy preview is added
-        val cap = min(1f, 540f / min(shownW, shownH).coerceAtLeast(1f))
+        // shortcut: cap preview at 360p while playing (2.25x fewer pixels to composite/copy) and 540p when paused for crisp inspection
+        val targetShort = if (vm.playing) 360f else 540f
+        val cap = min(1f, targetShort / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val image = rememberFrames(vm, frameW, frameH)

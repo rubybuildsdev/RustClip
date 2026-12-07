@@ -746,17 +746,27 @@ fn limits_for(adapter: &wgpu::Limits) -> wgpu::Limits {
 /// [`WORK_FALLBACK`] on an OpenGL ES device without half-float colour
 /// buffers.
 fn work_format(adapter: &wgpu::Adapter) -> wgpu::TextureFormat {
-    let features = adapter.get_texture_format_features(WORK);
-    let needed =
-        wgpu::TextureFormatFeatureFlags::BLENDABLE | wgpu::TextureFormatFeatureFlags::FILTERABLE;
-    if features
-        .allowed_usages
-        .contains(wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING)
-        && features.flags.contains(needed)
+    // shortcut: use 8-bit sRGB working target on Android to halve Adreno VRAM bandwidth and
+    // avoid half-float (Rgba16Float) highlight color corruption on older Adreno Vulkan drivers
+    #[cfg(target_os = "android")]
     {
-        WORK
-    } else {
+        let _ = adapter;
         WORK_FALLBACK
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        let features = adapter.get_texture_format_features(WORK);
+        let needed =
+            wgpu::TextureFormatFeatureFlags::BLENDABLE | wgpu::TextureFormatFeatureFlags::FILTERABLE;
+        if features
+            .allowed_usages
+            .contains(wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING)
+            && features.flags.contains(needed)
+        {
+            WORK
+        } else {
+            WORK_FALLBACK
+        }
     }
 }
 
