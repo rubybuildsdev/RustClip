@@ -1,5 +1,8 @@
 package io.github.rubybuildsdev.rustclip.ui.common
 
+import androidx.compose.ui.res.stringResource
+import io.github.rubybuildsdev.rustclip.R
+
 import android.Manifest
 import android.content.ContentUris
 import android.content.Context
@@ -312,12 +315,12 @@ private fun MediaPickerPage(req: MediaRequest, onClose: () -> Unit, onDone: (Lis
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "RustClip can see only the photos and videos you chose",
+                    stringResource(R.string.picker_partial_banner),
                     style = Type.Small.copy(color = Palette.TextSecondary),
                     modifier = Modifier.weight(1f),
                 )
                 Text(
-                    "Manage",
+                    stringResource(R.string.picker_manage),
                     style = Type.Small.copy(color = Palette.Accent, fontWeight = FontWeight.SemiBold),
                     modifier = Modifier.clickable { more.launch(permissions()) }.padding(horizontal = 10.dp, vertical = 8.dp),
                 )

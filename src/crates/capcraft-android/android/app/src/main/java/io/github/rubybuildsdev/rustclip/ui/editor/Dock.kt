@@ -1,5 +1,9 @@
 package io.github.rubybuildsdev.rustclip.ui.editor
 
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
+import io.github.rubybuildsdev.rustclip.R
+
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -140,6 +144,7 @@ private object PickerCallbacks {
 
 @Composable
 fun Dock(vm: EditorViewModel) {
+    val context = LocalContext.current
     val pickers = rememberPickers()
     val selected = vm.selectedClip
     val row = vm.selectedRow
@@ -156,8 +161,8 @@ fun Dock(vm: EditorViewModel) {
         choosing -> multiTools(vm)
         selected != null && row != null && sub != null -> clipSubTools(vm, selected, sub)
         selected != null && row != null -> clipTools(vm, selected, row, pickers)
-        level is DockLevel.Group -> groupTools(vm, level.id, pickers)
-        else -> rootTools(vm)
+        level is DockLevel.Group -> groupTools(context, vm, level.id, pickers)
+        else -> rootTools(context, vm)
     }
     val showBack = choosing || selected != null || level is DockLevel.Group
     val raised = choosing || selected != null || level is DockLevel.Group
@@ -246,83 +251,83 @@ private fun ToolItem(tool: Tool, width: androidx.compose.ui.unit.Dp = 60.dp) {
     }
 }
 
-private fun rootTools(vm: EditorViewModel): List<Tool> = listOfNotNull(
+private fun rootTools(context: Context, vm: EditorViewModel): List<Tool> = listOfNotNull(
     // a collage's layouts first, as its own editor starts with them
     if (vm.timeline != null && vm.session?.collage() != null) {
         Tool("collage", "Layout", LucideIcons.LayoutTemplate) { vm.panel = Panel.Collage }
     } else {
         null
     },
-    Tool("edit", "Edit", LucideIcons.Scissors) {
-        vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = "Add a clip first" }
+    Tool("edit", context.getString(R.string.dock_edit), LucideIcons.Scissors) {
+        vm.mainClipAtPlayhead()?.let { vm.select(it.id) } ?: run { vm.message = context.getString(R.string.dock_add_clip_first) }
     },
-    Tool("audio", "Audio", LucideIcons.Music2) { vm.dock = vm.dock + DockLevel.Group("audio") },
-    Tool("text", "Text", LucideIcons.Type) { vm.dock = vm.dock + DockLevel.Group("text") },
-    Tool("effects", "Effects", LucideIcons.Star) { vm.dock = vm.dock + DockLevel.Group("effects") },
-    Tool("overlay", "Overlay", LucideIcons.Image) { vm.dock = vm.dock + DockLevel.Group("overlay") },
+    Tool("audio", context.getString(R.string.dock_audio), LucideIcons.Music2) { vm.dock = vm.dock + DockLevel.Group("audio") },
+    Tool("text", context.getString(R.string.dock_text), LucideIcons.Type) { vm.dock = vm.dock + DockLevel.Group("text") },
+    Tool("effects", context.getString(R.string.dock_effects), LucideIcons.Star) { vm.dock = vm.dock + DockLevel.Group("effects") },
+    Tool("overlay", context.getString(R.string.dock_overlay), LucideIcons.Image) { vm.dock = vm.dock + DockLevel.Group("overlay") },
     // the auto captions sheet opens straight over the group, as the reference does
-    Tool("captions", "Captions", LucideIcons.Captions) {
+    Tool("captions", context.getString(R.string.dock_captions), LucideIcons.Captions) {
         vm.dock = vm.dock + DockLevel.Group("captions")
         vm.panel = Panel.Captions
     },
     // both open their sheet over a group of the two, as the reference does
-    Tool("filters", "Filters", LucideIcons.Blend) {
+    Tool("filters", context.getString(R.string.dock_filters), LucideIcons.Blend) {
         vm.dock = vm.dock + DockLevel.Group("filters")
         vm.panel = Panel.Packages("filter", Panel.Target.Layer)
     },
-    Tool("adjust", "Adjust", LucideIcons.Settings2) {
+    Tool("adjust", context.getString(R.string.dock_adjust), LucideIcons.Settings2) {
         vm.dock = vm.dock + DockLevel.Group("filters")
         vm.panel = Panel.Adjust
     },
-    Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
-    Tool("transcript", "Transcript", LucideIcons.FileText) { vm.panel = Panel.Transcript },
-    Tool("ratio", "Aspect ratio", LucideIcons.Square) { vm.panel = Panel.Ratio },
-    Tool("background", "Background", MaterialIcons.Texture) { vm.dock = vm.dock + DockLevel.Group("background") },
+    Tool("stickers", context.getString(R.string.dock_stickers), LucideIcons.Sticker) { vm.panel = Panel.Stickers },
+    Tool("transcript", context.getString(R.string.dock_transcript), LucideIcons.FileText) { vm.panel = Panel.Transcript },
+    Tool("ratio", context.getString(R.string.dock_ratio), LucideIcons.Square) { vm.panel = Panel.Ratio },
+    Tool("background", context.getString(R.string.dock_background), MaterialIcons.Texture) { vm.dock = vm.dock + DockLevel.Group("background") },
 )
 
-private fun groupTools(vm: EditorViewModel, id: String, pickers: Pickers): List<Tool> = when (id) {
+private fun groupTools(context: Context, vm: EditorViewModel, id: String, pickers: Pickers): List<Tool> = when (id) {
     "audio" -> listOf(
-        Tool("extracted", "Extract", LucideIcons.AudioLines) { pickers.video { vm.addFile(it, asAudio = true) } },
-        Tool("sounds", "Sounds", LucideIcons.Music2) { vm.panel = Panel.Sounds },
-        Tool("soundfx", "Sound FX", LucideIcons.Sparkles) { vm.panel = Panel.SoundFx },
-        Tool("voiceover", "Record", LucideIcons.Mic) { vm.panel = Panel.Voiceover },
+        Tool("extracted", context.getString(R.string.dock_extract), LucideIcons.AudioLines) { pickers.video { vm.addFile(it, asAudio = true) } },
+        Tool("sounds", context.getString(R.string.dock_sounds), LucideIcons.Music2) { vm.panel = Panel.Sounds },
+        Tool("soundfx", context.getString(R.string.dock_soundfx), LucideIcons.Sparkles) { vm.panel = Panel.SoundFx },
+        Tool("voiceover", context.getString(R.string.dock_record), LucideIcons.Mic) { vm.panel = Panel.Voiceover },
         divider("d-audiomake"),
-        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
+        Tool("texttoaudio", context.getString(R.string.dock_text_to_audio), LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
     )
     "text" -> listOf(
-        Tool("addtext", "Add text", LucideIcons.Type) { vm.panel = Panel.Text(null) },
-        Tool("autocaptions", "Auto Captions", LucideIcons.Captions) { vm.panel = Panel.Captions },
-        Tool("stickers", "Stickers", LucideIcons.Sticker) { vm.panel = Panel.Stickers },
-        Tool("draw", "Draw", LucideIcons.Paintbrush) { vm.panel = Panel.Draw },
+        Tool("addtext", context.getString(R.string.dock_add_text), LucideIcons.Type) { vm.panel = Panel.Text(null) },
+        Tool("autocaptions", context.getString(R.string.dock_auto_captions), LucideIcons.Captions) { vm.panel = Panel.Captions },
+        Tool("stickers", context.getString(R.string.dock_stickers), LucideIcons.Sticker) { vm.panel = Panel.Stickers },
+        Tool("draw", context.getString(R.string.dock_draw), LucideIcons.Paintbrush) { vm.panel = Panel.Draw },
         divider("d-textmore"),
         // a new title starts on the text panel's templates
-        Tool("texttemplate", "Text template", LucideIcons.LayoutTemplate) { vm.panel = Panel.Text(null) },
-        Tool("texttoaudio", "Text to audio", LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
-        Tool("autolyrics", "Auto lyrics", LucideIcons.Music) { vm.panel = Panel.Lyrics },
+        Tool("texttemplate", context.getString(R.string.dock_text_template), LucideIcons.LayoutTemplate) { vm.panel = Panel.Text(null) },
+        Tool("texttoaudio", context.getString(R.string.dock_text_to_audio), LucideIcons.AudioLines) { vm.panel = Panel.Speech(null) },
+        Tool("autolyrics", context.getString(R.string.dock_auto_lyrics), LucideIcons.Music) { vm.panel = Panel.Lyrics },
     )
     "overlay" -> listOf(
-        Tool("addoverlay", "Add overlay", LucideIcons.SquarePlus) { pickers.single { vm.addFile(it, asAudio = false) } },
+        Tool("addoverlay", context.getString(R.string.dock_add_overlay), LucideIcons.SquarePlus) { pickers.single { vm.addFile(it, asAudio = false) } },
     )
     "filters" -> listOf(
-        Tool("filterlayer", "Filters", LucideIcons.Blend) { vm.panel = Panel.Packages("filter", Panel.Target.Layer) },
-        Tool("adjustlayer", "Adjust", LucideIcons.Settings2) { vm.panel = Panel.Adjust },
+        Tool("filterlayer", context.getString(R.string.dock_filters), LucideIcons.Blend) { vm.panel = Panel.Packages("filter", Panel.Target.Layer) },
+        Tool("adjustlayer", context.getString(R.string.dock_adjust), LucideIcons.Settings2) { vm.panel = Panel.Adjust },
     )
     "effects" -> listOf(
-        Tool("videoeffects", "Video effects", LucideIcons.Star) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
-        Tool("bodyeffects", "Body effects", LucideIcons.UserRound) { vm.panel = Panel.BodyEffects },
+        Tool("videoeffects", context.getString(R.string.dock_video_effects), LucideIcons.Star) { vm.panel = Panel.Packages("effect", Panel.Target.Layer) },
+        Tool("bodyeffects", context.getString(R.string.dock_body_effects), LucideIcons.UserRound) { vm.panel = Panel.BodyEffects },
     )
     "background" -> listOf(
-        Tool("bgcolor", "Color", LucideIcons.Palette) { vm.panel = Panel.Background(0) },
-        Tool("bgimage", "Image", LucideIcons.Image) { vm.panel = Panel.Background(1) },
-        Tool("bgblur", "Blur", LucideIcons.Droplet) { vm.panel = Panel.Background(2) },
+        Tool("bgcolor", context.getString(R.string.dock_color), LucideIcons.Palette) { vm.panel = Panel.Background(0) },
+        Tool("bgimage", context.getString(R.string.dock_image), LucideIcons.Image) { vm.panel = Panel.Background(1) },
+        Tool("bgblur", context.getString(R.string.dock_blur), LucideIcons.Droplet) { vm.panel = Panel.Background(2) },
     )
     "captions" -> listOf(
-        Tool("entercaptions", "Enter captions", LucideIcons.TextCursorInput) { vm.panel = Panel.EnterCaptions },
-        Tool("autocaptions", "Auto Captions", LucideIcons.Captions) { vm.panel = Panel.Captions },
-        Tool("captiontemplates", "Caption templates", LucideIcons.LayoutTemplate) { vm.panel = Panel.CaptionTemplates },
-        Tool("autolyrics", "Auto lyrics", LucideIcons.Music) { vm.panel = Panel.Lyrics },
-        Tool("importcaptions", "Import captions", LucideIcons.FolderOpen) { pickers.captions { vm.importCaptions(it) } },
-        Tool("exportcaptions", "Export captions", LucideIcons.Download) { vm.exportCaptions { name -> pickers.saveCaptions(name) { vm.saveCaptions(it) } } },
+        Tool("entercaptions", context.getString(R.string.dock_enter_captions), LucideIcons.TextCursorInput) { vm.panel = Panel.EnterCaptions },
+        Tool("autocaptions", context.getString(R.string.dock_auto_captions), LucideIcons.Captions) { vm.panel = Panel.Captions },
+        Tool("captiontemplates", context.getString(R.string.dock_caption_templates), LucideIcons.LayoutTemplate) { vm.panel = Panel.CaptionTemplates },
+        Tool("autolyrics", context.getString(R.string.dock_auto_lyrics), LucideIcons.Music) { vm.panel = Panel.Lyrics },
+        Tool("importcaptions", context.getString(R.string.dock_import_captions), LucideIcons.FolderOpen) { pickers.captions { vm.importCaptions(it) } },
+        Tool("exportcaptions", context.getString(R.string.dock_export_captions), LucideIcons.Download) { vm.exportCaptions { name -> pickers.saveCaptions(name) { vm.saveCaptions(it) } } },
     )
     else -> emptyList()
 }
@@ -583,6 +588,7 @@ private val TRENDING_EFFECTS = listOf("capcraft.disco-lights", "capcraft.confett
  */
 @Composable
 fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
+    val context = LocalContext.current
     val pickers = rememberPickers()
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -590,8 +596,8 @@ fun ToolSearch(vm: EditorViewModel, onClose: () -> Unit) {
     val row = vm.selectedRow
     val all = buildList {
         if (selected != null && row != null) addAll(clipTools(vm, selected, row, pickers))
-        addAll(rootTools(vm))
-        for (group in listOf("audio", "text", "effects", "overlay", "captions", "filters", "background")) addAll(groupTools(vm, group, pickers))
+        addAll(rootTools(context, vm))
+        for (group in listOf("audio", "text", "effects", "overlay", "captions", "filters", "background")) addAll(groupTools(context, vm, group, pickers))
     }.filter { !it.divider && it.enabled }.distinctBy { it.label }
     val effects = io.github.rubybuildsdev.rustclip.ui.editor.panels.rememberPackages("effect")
         .filter { it.category !in setOf("Cutout", "Color", "Basic", "Text") }

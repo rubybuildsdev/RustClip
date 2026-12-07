@@ -12,6 +12,8 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import io.github.rubybuildsdev.rustclip.AppLocale
+import io.github.rubybuildsdev.rustclip.R
 
 /**
  * Keeps the app alive while a video exports with the app in the background, as a foreground
@@ -19,6 +21,10 @@ import androidx.core.content.ContextCompat
  * engine exports on its own thread, and this is started with the export and stopped as it ends.
  */
 class ExportService : Service() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -46,7 +52,7 @@ class ExportService : Service() {
         private fun channel(context: Context) {
             val manager = context.getSystemService(NotificationManager::class.java) ?: return
             if (manager.getNotificationChannel(CHANNEL) == null) {
-                manager.createNotificationChannel(NotificationChannel(CHANNEL, "Exports", NotificationManager.IMPORTANCE_LOW))
+                manager.createNotificationChannel(NotificationChannel(CHANNEL, AppLocale.wrap(context).getString(R.string.export_channel), NotificationManager.IMPORTANCE_LOW))
             }
         }
 
@@ -59,7 +65,7 @@ class ExportService : Service() {
 
         private fun running(context: Context, fraction: Float) = NotificationCompat.Builder(context, CHANNEL.also { channel(context) })
             .setSmallIcon(android.R.drawable.stat_sys_upload)
-            .setContentTitle("Exporting video")
+            .setContentTitle(AppLocale.wrap(context).getString(R.string.export_notif_title))
             .setContentText("${(fraction * 100).toInt()}%")
             .setProgress(100, (fraction * 100).toInt(), false)
             .setOngoing(true)

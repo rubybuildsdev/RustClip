@@ -10,6 +10,8 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.github.rubybuildsdev.rustclip.AppLocale
+import io.github.rubybuildsdev.rustclip.R
 import io.github.rubybuildsdev.rustclip.core.ClipView
 import io.github.rubybuildsdev.rustclip.core.MobileSession
 import io.github.rubybuildsdev.rustclip.core.RowKind
@@ -204,7 +206,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     private fun startCollage(uris: List<Uri>) {
         val s = session ?: return
         viewModelScope.launch {
-            busy = "Importing"
+            busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
             val result = withContext(Threads.commands) {
                 runCatching {
                     val media = uris.take(9).map { uri -> s.import(Media.importUri(getApplication(), path, uri).absolutePath) }
@@ -379,7 +381,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     /** A `.cube` table picked on the phone made a filter of the user's own, named after the file; [then] gets its id. */
     fun importLook(uri: Uri, then: (String) -> Unit) {
         viewModelScope.launch {
-            busy = "Importing"
+            busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
             val result = withContext(Threads.commands) {
                 runCatching {
                     val app = getApplication<Application>()
@@ -448,11 +450,12 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             return
         }
         viewModelScope.launch {
-            busy = "Converting to 1080p… 1%"
+            val ctx = AppLocale.wrap(getApplication())
+            busy = ctx.getString(R.string.editor_converting_1080p, 1)
             val poller = launch {
                 while (true) {
                     val pct = runCatching { transcodeProgress().toInt() }.getOrDefault(0).coerceIn(1, 100)
-                    busy = "Converting to 1080p… $pct%"
+                    busy = ctx.getString(R.string.editor_converting_1080p, pct)
                     kotlinx.coroutines.delay(250)
                 }
             }
@@ -479,7 +482,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         val s = session ?: return
         fun commit(files: List<java.io.File>) {
             viewModelScope.launch {
-                busy = "Importing"
+                busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
                 val result = withContext(Threads.commands) {
                     runCatching {
                         val ids = files.map { s.import(it.absolutePath).id }
@@ -492,7 +495,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             }
         }
         viewModelScope.launch {
-            busy = "Importing"
+            busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
             val copied = withContext(Threads.commands) {
                 runCatching { uris.map { Media.importUri(getApplication(), path, it) } }
             }
@@ -546,7 +549,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
         val s = session ?: return
         fun commit(file: java.io.File) {
             viewModelScope.launch {
-                busy = "Importing"
+                busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
                 val result = withContext(Threads.commands) {
                     runCatching {
                         if (asAudio) s.addAudio(s.importSound(file.absolutePath).id, playhead)
@@ -562,7 +565,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             }
         }
         viewModelScope.launch {
-            busy = "Importing"
+            busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
             val copied = withContext(Threads.commands) { runCatching { Media.importUri(getApplication(), path, uri) } }
             val file = copied.getOrElse { busy = null; fail(it); return@launch }
             val highRes = !asAudio && withContext(Threads.commands) { runCatching { isHighResVideo(file.absolutePath) }.getOrDefault(false) }
@@ -824,7 +827,7 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     fun replace(clip: ClipView, uri: Uri) {
         val s = session ?: return
         viewModelScope.launch {
-            busy = "Importing"
+            busy = AppLocale.wrap(getApplication()).getString(R.string.editor_importing)
             val result = withContext(Threads.commands) {
                 runCatching {
                     val file = Media.importUri(getApplication(), path, uri)

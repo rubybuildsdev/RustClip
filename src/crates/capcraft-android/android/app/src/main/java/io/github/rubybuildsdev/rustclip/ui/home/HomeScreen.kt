@@ -64,7 +64,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import android.app.Activity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import io.github.rubybuildsdev.rustclip.AppLocale
+import io.github.rubybuildsdev.rustclip.R
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -564,10 +568,10 @@ private fun EditTab(
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth().height(112.dp).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CreateCard("New video", Modifier.weight(1.7f), onNewVideo) {
+                    CreateCard(stringResource(R.string.home_new_video), Modifier.weight(1.7f), onNewVideo) {
                         Glyph(LucideIcons.Plus, Home.OnInk, size = 18.dp)
                     }
-                    CreateCard("Edit photo", Modifier.weight(1f), onCaptions) {
+                    CreateCard(stringResource(R.string.home_edit_photo), Modifier.weight(1f), onCaptions) {
                         Glyph(LucideIcons.Image, Home.OnInk, size = 16.dp)
                     }
                 }
@@ -792,7 +796,7 @@ private fun ProjectsTab(
                         modifier = Modifier.clickable { query = ""; onSearching(false) }.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 } else {
-                    Text("Projects", style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
+                    Text(stringResource(R.string.home_projects), style = ink(22f, FontWeight.Bold), modifier = Modifier.weight(1f))
                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).clickable { onSearching(true) }, contentAlignment = Alignment.Center) {
                         Glyph(LucideIcons.Search, Home.Ink, size = 24.dp, description = "Search projects")
                     }
@@ -800,7 +804,7 @@ private fun ProjectsTab(
             }
             // the shelves along the top, as the reference has its Local and Trash
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                listOf("Local" to false, "Trash" to true).forEach { (label, isTrash) ->
+                listOf(stringResource(R.string.home_local) to false, stringResource(R.string.home_trash) to true).forEach { (label, isTrash) ->
                     val on = showingTrash == isTrash
                     Column(
                         Modifier.clickable { onShowTrash(isTrash) }.padding(horizontal = 10.dp, vertical = 8.dp),
@@ -995,9 +999,9 @@ private fun BottomBar(tab: Int, latest: ProjectSummary?, onTab: (Int) -> Unit) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(Home.Hairline))
         Row(Modifier.fillMaxWidth().height(58.dp)) {
             listOf(
-                Triple("Edit", LucideIcons.Scissors, 0),
-                Triple("Projects", LucideIcons.Folder, 1),
-                Triple("Me", LucideIcons.UserRound, 2),
+                Triple(stringResource(R.string.home_tab_edit), LucideIcons.Scissors, 0),
+                Triple(stringResource(R.string.home_tab_projects), LucideIcons.Folder, 1),
+                Triple(stringResource(R.string.home_tab_me), LucideIcons.UserRound, 2),
             ).forEach { (label, icon, i) ->
                 val on = tab == i
                 Column(
@@ -1034,29 +1038,79 @@ private fun MeTab(onLicences: () -> Unit, onAbout: () -> Unit, onCleared: (Strin
     val version = remember { appVersion(context) }
     var cache by remember { mutableStateOf<Long?>(null) }
     var clearing by remember { mutableStateOf(false) }
+    var pickingLang by remember { mutableStateOf(false) }
+    val currentLang = remember { AppLocale.get(context) }
+    val langLabel = when (currentLang) {
+        "en" -> stringResource(R.string.settings_lang_en)
+        "in" -> stringResource(R.string.settings_lang_id)
+        else -> stringResource(R.string.settings_lang_system)
+    }
     LaunchedEffect(Unit) { cache = withContext(Threads.commands) { cacheSize(context) } }
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().height(56.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Settings", style = ink(22f, FontWeight.Bold))
+            Text(stringResource(R.string.settings_title), style = ink(22f, FontWeight.Bold))
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            SettingRow("Clear cache", cache?.let(::size) ?: "") { clearing = true }
-            SettingRow("Licences", null, onLicences)
-            SettingRow("About RustClip", null, onAbout)
-            SettingRow("Version", version, null)
+            SettingRow(stringResource(R.string.settings_language), langLabel) { pickingLang = true }
+            SettingRow(stringResource(R.string.settings_clear_cache), cache?.let(::size) ?: "") { clearing = true }
+            SettingRow(stringResource(R.string.settings_licences), null, onLicences)
+            SettingRow(stringResource(R.string.settings_about), null, onAbout)
+            SettingRow(stringResource(R.string.settings_version), version, null)
         }
+    }
+    if (pickingLang) {
+        val options = listOf(
+            "system" to stringResource(R.string.settings_lang_system),
+            "en" to stringResource(R.string.settings_lang_en),
+            "in" to stringResource(R.string.settings_lang_id),
+        )
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { pickingLang = false },
+            containerColor = Home.Background,
+            title = { Text(stringResource(R.string.settings_language), style = ink(17f, FontWeight.SemiBold)) },
+            text = {
+                Column {
+                    options.forEach { (tag, label) ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable {
+                                pickingLang = false
+                                if (tag != currentLang) {
+                                    AppLocale.set(context, tag)
+                                    (context as? Activity)?.recreate()
+                                }
+                            }.padding(vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                label,
+                                style = ink(15f, if (tag == currentLang) FontWeight.Bold else FontWeight.Normal),
+                                modifier = Modifier.weight(1f),
+                            )
+                            if (tag == currentLang) Glyph(LucideIcons.Check, Home.Ink, size = 18.dp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Text(
+                    stringResource(R.string.home_cancel),
+                    style = ink(14f, FontWeight.Medium, Home.Muted),
+                    modifier = Modifier.clickable { pickingLang = false }.padding(8.dp),
+                )
+            },
+        )
     }
     if (clearing) {
         HomeConfirm(
-            text = "Clear the cache? Previews and waveforms are made again when needed; projects are kept.",
-            confirm = "Clear",
+            text = stringResource(R.string.settings_clear_cache_confirm),
+            confirm = stringResource(R.string.settings_clear),
             onDismiss = { clearing = false },
         ) {
             clearing = false
             scope.launch {
                 val freed = withContext(Threads.commands) { clearCaches(context) }
                 cache = withContext(Threads.commands) { cacheSize(context) }
-                onCleared("Cleared ${size(freed)}")
+                onCleared(context.getString(R.string.settings_cleared, size(freed)))
             }
         }
     }
@@ -1101,26 +1155,25 @@ private const val SOURCE_URL = "https://github.com/rubybuildsdev/rustclip"
 private fun AboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     val version = remember { appVersion(context) }
-    Page("About RustClip", onBack) {
+    Page(stringResource(R.string.settings_about), onBack) {
         Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.height(24.dp))
             Text("RustClip", style = ink(26f, FontWeight.Bold))
             Spacer(Modifier.height(6.dp))
-            Text("Version $version", style = ink(13f, color = Home.Muted))
+            Text(stringResource(R.string.about_version, version), style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(28.dp))
             Text(
-                "A free video editor that keeps your work on your phone. Built on Concat's engine; free " +
-                    "software under the GNU Affero General Public License, version 3 or later.",
+                stringResource(R.string.about_desc),
                 style = ink(13f, color = Home.Muted).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
             Spacer(Modifier.height(16.dp))
             Text(
-                "Not affiliated with or endorsed by ByteDance or CapCut.",
+                stringResource(R.string.about_disclaimer),
                 style = ink(13f, color = Home.Muted).copy(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
             )
             Spacer(Modifier.height(28.dp))
             // the source, as the licence asks of every copy handed on
-            Text("Source code", style = ink(13f, color = Home.Muted))
+            Text(stringResource(R.string.about_source), style = ink(13f, color = Home.Muted))
             Spacer(Modifier.height(4.dp))
             Text(
                 SOURCE_URL.removePrefix("https://"),
@@ -1272,9 +1325,9 @@ private fun ProjectSheet(p: ProjectSummary, onDismiss: () -> Unit, onRename: () 
                 }
             }
             Box(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 4.dp).height(1.dp).background(Home.Hairline))
-            SheetRow(LucideIcons.Pencil, "Rename", onRename)
+            SheetRow(LucideIcons.Pencil, stringResource(R.string.home_rename), onRename)
             SheetRow(LucideIcons.Copy, "Duplicate", onDuplicate)
-            SheetRow(LucideIcons.Trash2, "Delete", onDelete)
+            SheetRow(LucideIcons.Trash2, stringResource(R.string.home_delete), onDelete)
         }
     }
 }
@@ -1351,7 +1404,7 @@ private fun HomeConfirm(text: String, confirm: String, onDismiss: () -> Unit, on
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Home.Field).clickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center,
-                ) { Text("Cancel", style = ink(15f, FontWeight.Medium)) }
+                ) { Text(stringResource(R.string.home_cancel), style = ink(15f, FontWeight.Medium)) }
                 Box(
                     Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(6.dp)).background(Palette.Accent).clickable(onClick = onConfirm),
                     contentAlignment = Alignment.Center,

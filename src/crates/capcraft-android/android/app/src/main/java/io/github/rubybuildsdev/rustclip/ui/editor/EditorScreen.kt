@@ -51,6 +51,8 @@ import androidx.compose.ui.layout.findRootCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.AndroidUiDispatcher
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import io.github.rubybuildsdev.rustclip.R
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -192,23 +194,23 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                 containerColor = Palette.Timeline,
                 titleContentColor = Palette.Text,
                 textContentColor = Palette.TextSecondary,
-                title = { Text("4K video detected", style = Type.BodyStrong) },
+                title = { Text(stringResource(R.string.editor_4k_title), style = Type.BodyStrong) },
                 text = {
                     Text(
-                        "4K video uses heavy RAM and may stutter or force close on 4 GB devices. Convert a 1080p copy for smooth editing, or keep 4K?",
+                        stringResource(R.string.editor_4k_body),
                         style = Type.Small,
                     )
                 },
                 confirmButton = {
                     Text(
-                        "Convert to 1080p",
+                        stringResource(R.string.editor_4k_convert),
                         style = Type.BodyStrong.copy(color = Palette.Accent),
                         modifier = Modifier.clickable { vm.resolve4kImport(true) }.padding(12.dp),
                     )
                 },
                 dismissButton = {
                     Text(
-                        "Keep 4K",
+                        stringResource(R.string.editor_4k_keep),
                         style = Type.Body.copy(color = Palette.TextSecondary),
                         modifier = Modifier.clickable { vm.resolve4kImport(false) }.padding(12.dp),
                     )
@@ -272,7 +274,7 @@ private fun TopBar(vm: EditorViewModel, onClose: () -> Unit, onExport: () -> Uni
                 .clickable(onClick = onExport),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Export", style = Type.BodyStrong.copy(color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Medium))
+            Text(stringResource(R.string.export_button), style = Type.BodyStrong.copy(color = Palette.OnAccent, fontSize = 15.sp, fontWeight = FontWeight.Medium))
         }
         Spacer(Modifier.width(16.dp))
     }
@@ -350,11 +352,11 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
             ) {
                 CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp)
                 Spacer(Modifier.width(8.dp))
-                Text("Preparing 4K preview… ${proxyPct}%", style = Type.Small.copy(color = Palette.Text))
+                Text(stringResource(R.string.editor_preparing_4k, proxyPct), style = Type.Small.copy(color = Palette.Text))
             }
         }
         if (t.rows.all { it.clips.isEmpty() }) {
-            Text("Add media to start editing", style = Type.Small)
+            Text(stringResource(R.string.editor_add_media), style = Type.Small)
         }
     }
 }

@@ -1,5 +1,6 @@
 package io.github.rubybuildsdev.rustclip
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.core.content.IntentCompat
 import io.github.rubybuildsdev.rustclip.engine.userMessage
 import io.github.rubybuildsdev.rustclip.ui.RustClipTheme
@@ -36,6 +38,10 @@ sealed interface Screen {
 }
 
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLocale.wrap(newBase))
+    }
+
     /** Files shared to the app while it runs, for the home screen to turn into a project. */
     private val shared = mutableStateOf<List<Uri>>(emptyList())
 
@@ -109,6 +115,6 @@ private fun Loading() {
 @Composable
 private fun Failed(message: String) {
     Box(Modifier.fillMaxSize().background(Palette.Black), contentAlignment = Alignment.Center) {
-        Text("The editor could not start: $message", style = Type.Body)
+        Text(stringResource(R.string.editor_start_failed, message), style = Type.Body)
     }
 }
