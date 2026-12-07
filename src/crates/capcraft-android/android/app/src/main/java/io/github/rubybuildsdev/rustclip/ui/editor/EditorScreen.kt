@@ -272,8 +272,8 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val boxH = with(density) { maxHeight.toPx() }
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
-        // the frame the engine draws: the shown size, at most 1080 on its short side
-        val cap = min(1f, 1080f / min(shownW, shownH).coerceAtLeast(1f))
+        // shortcut: cap preview at 540p short side to reduce JNA copy & LMK pressure on mid-range phones; raise if GPU zero-copy preview is added
+        val cap = min(1f, 540f / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val image = rememberFrames(vm, frameW, frameH)
@@ -384,7 +384,7 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                     val frame = frameAt(vm.playhead)
                     if (frame == shown) continue
                     if (shown >= 0 && frame > shown + 1) skipped += frame - shown - 1
-                    val b = (if (frame == readyFrame) ready else null) ?: make(frame) ?: break
+                    val b = (if (frame == readyFrame) ready else null) ?: make(frame) ?: continue
                     image = b.asImageBitmap()
                     shown = frame
                     frames++
@@ -396,7 +396,7 @@ private fun rememberFrames(vm: EditorViewModel, width: Int, height: Int): ImageB
                         since = now
                     }
                     readyFrame = frame + 1
-                    ready = make(readyFrame) ?: break
+                    ready = make(readyFrame)
                 }
             }
         } else {

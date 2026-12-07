@@ -37,7 +37,7 @@ class RustClipApplication : Application() {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN && engineLoaded) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW && engineLoaded) {
             scope.launch { runCatching { trimMemory() } }
         }
     }
