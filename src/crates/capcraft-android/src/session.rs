@@ -1169,6 +1169,10 @@ impl MobileSession {
             .map_err(MobileError::Failed)?;
         // A drag goes either way, and its next instant is a cheap read of
         // the scrub copy: nothing is decoded ahead of it.
+        // shortcut: skip per-frame prefetch thread spawning on Android; UI already looks ahead serially and extra threads contend with preview & RAM
+        #[cfg(target_os = "android")]
+        let ahead = 0;
+        #[cfg(not(target_os = "android"))]
         let ahead = match motion {
             Motion::Playing => concat_media::prefetch::AHEAD,
             Motion::Still => 2,
