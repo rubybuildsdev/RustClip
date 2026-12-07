@@ -304,8 +304,8 @@ fun Preview(vm: EditorViewModel, modifier: Modifier) {
         val boxH = with(density) { maxHeight.toPx() }
         val aspect = t.width.toFloat() / t.height.toFloat().coerceAtLeast(1f)
         val (shownW, shownH) = if (boxW / boxH > aspect) (boxH * aspect) to boxH else boxW to (boxW / aspect)
-        // shortcut: cap preview at 360p while playing (2.25x fewer pixels to composite/copy) and 540p when paused for crisp inspection
-        val targetShort = if (vm.playing) 360f else 540f
+        // shortcut: 270p while playing drops ReaderPool one full mip level (960x540 -> 480x270, 4x less swscale + JNA/Bitmap copy); paused stays 540p
+        val targetShort = if (vm.playing) 270f else 540f
         val cap = min(1f, targetShort / min(shownW, shownH).coerceAtLeast(1f))
         val frameW = ((shownW * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
         val frameH = ((shownH * cap).roundToInt() / 2 * 2).coerceAtLeast(2)
