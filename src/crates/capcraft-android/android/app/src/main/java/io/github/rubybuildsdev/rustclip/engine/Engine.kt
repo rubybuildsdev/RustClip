@@ -16,7 +16,7 @@ object Threads {
     val preview: CoroutineDispatcher = Dispatchers.Default.limitedParallelism(1)
 
     /** Timeline filmstrips, waveforms and covers. */
-    val thumbnails: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(2)
+    val thumbnails: CoroutineDispatcher = Dispatchers.IO.limitedParallelism(1)
 }
 
 /** A message for the user from anything the engine (or the system) threw. */

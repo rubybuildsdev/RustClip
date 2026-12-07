@@ -47,26 +47,28 @@ fn videos(session: &Session) -> Vec<(String, Video)> {
 /// Queues the copy of every video not in `seen`, then adds it there. A
 /// copy already written is adopted at once.
 pub(crate) fn see_to(session: &Session, seen: &mut HashSet<String>) {
-    #[cfg(target_os = "android")]
-    {
-        // shortcut: background MJPEG scrub transcoding pegs 400% CPU & triggers LMK on mid-range Android; re-enable only behind an opt-in throttled worker
-        let _ = (session, seen);
-        return;
-    }
-    #[cfg(not(target_os = "android"))]
-    {
-        let project = Path::new(session.path());
-        for (id, video) in videos(session) {
-            if seen.insert(id) {
-                concat_host::scrub::ensure(
-                    project,
-                    &video.path,
-                    video.width,
-                    video.height,
-                    video.range,
-                    video.hdr,
-                );
-            }
+    let project = Path::new(session.path());
+    for (id, video) in videos(session) {
+        if seen.insert(id) {
+            #[cfg(target_os = "android")]
+            // shortcut: only generate 960p proxies for >1080p (4K) clips on Android; skip MJPEG scrub copies to avoid LMK kills
+            concat_host::proxy::ensure(
+                project,
+                &video.path,
+                video.width,
+                video.height,
+                video.range,
+                video.hdr,
+            );
+            #[cfg(not(target_os = "android"))]
+            concat_host::scrub::ensure(
+                project,
+                &video.path,
+                video.width,
+                video.height,
+                video.range,
+                video.hdr,
+            );
         }
     }
 }

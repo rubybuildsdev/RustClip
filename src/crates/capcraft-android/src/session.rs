@@ -1158,7 +1158,7 @@ impl MobileSession {
             width,
             height,
             moving: motion == Motion::Playing,
-            proxy: false,
+            proxy: motion == Motion::Playing,
             scrub: motion == Motion::Scrubbing,
             color_space,
             canvas: settings.canvas,

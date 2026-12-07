@@ -904,10 +904,15 @@ impl Decoder {
         // count, and a caller working in the background says how many.
         // SAFETY: the context is not opened yet, which is when threading is
         // set, and both fields are plain integers.
+        // shortcut: cap Android software decoder threads at 2; 0 (auto=8) allocates ~300 MB of 4K reference frames per decoder
+        #[cfg(target_os = "android")]
+        let threads = if options.threads == 0 { 2 } else { i32::from(options.threads).min(2) };
+        #[cfg(not(target_os = "android"))]
+        let threads = i32::from(options.threads);
         unsafe {
             let raw = context.as_mut_ptr();
             (*raw).thread_type = ffmpeg::sys::FF_THREAD_FRAME | ffmpeg::sys::FF_THREAD_SLICE;
-            (*raw).thread_count = i32::from(options.threads);
+            (*raw).thread_count = threads;
         }
         let (accelerated, named) = match codec {
             Codec::Software => (None, None),
