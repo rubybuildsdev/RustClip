@@ -38,6 +38,8 @@
     <string name="editor_4k_body">Video 4K memakai banyak RAM dan bisa macet atau keluar sendiri di HP RAM 4 GB. Konversi salinan 1080p agar lancar, atau tetap 4K?</string>
     <string name="editor_4k_convert">Konversi ke 1080p</string>
     <string name="editor_4k_keep">Tetap 4K</string>
+    <string name="editor_4k_cancelled">Konversi dibatalkan, memakai video 4K asli</string>
+    <string name="editor_cancel">Batal</string>
     <string name="dock_add_clip_first">Tambahkan klip terlebih dahulu</string>
     <string name="dock_edit">Edit</string>
     <string name="dock_audio">Audio</string>

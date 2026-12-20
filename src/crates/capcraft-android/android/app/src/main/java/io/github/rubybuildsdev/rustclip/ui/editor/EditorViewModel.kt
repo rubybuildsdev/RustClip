@@ -29,10 +29,12 @@ import io.github.rubybuildsdev.rustclip.core.transcodeProgress
 import io.github.rubybuildsdev.rustclip.core.transcodeTo1080p
 import io.github.rubybuildsdev.rustclip.engine.Media
 import io.github.rubybuildsdev.rustclip.engine.Threads
+import io.github.rubybuildsdev.rustclip.engine.VideoTranscoder
 import io.github.rubybuildsdev.rustclip.engine.toBitmap
 import io.github.rubybuildsdev.rustclip.engine.userMessage
 import io.github.rubybuildsdev.rustclip.ui.editor.panels.autoAdjustments
 import io.github.rubybuildsdev.rustclip.ui.editor.panels.layCollage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -157,6 +159,8 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     var message: String? by mutableStateOf(null)
     /** A long operation in progress, shown over the editor ("Importing"). */
     var busy: String? by mutableStateOf(null)
+    var busyCancel: (() -> Unit)? by mutableStateOf(null)
+    private var transcodeJob: Job? = null
     var fullscreen by mutableStateOf(false)
     /** The cover editor is open. */
     var editingCover by mutableStateOf(false)
@@ -441,7 +445,6 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
     data class Pending4kImport(val files: List<java.io.File>, val highResCount: Int, val onReady: (List<java.io.File>) -> Unit)
     var pending4kPrompt: Pending4kImport? by mutableStateOf(null)
 
-    /** Resolves a pending 4K import dialog choice: converts >1080p files when [convertTo1080p] is true. */
     fun resolve4kImport(convertTo1080p: Boolean) {
         val pending = pending4kPrompt ?: return
         pending4kPrompt = null
@@ -449,31 +452,76 @@ class EditorViewModel(app: Application, val path: String) : AndroidViewModel(app
             pending.onReady(pending.files)
             return
         }
-        viewModelScope.launch {
-            val ctx = AppLocale.wrap(getApplication())
+        transcodeJob?.cancel()
+        val ctx = AppLocale.wrap(getApplication())
+        val createdOutputs = mutableListOf<java.io.File>()
+        val replacedOriginals = mutableListOf<java.io.File>()
+        var userCancelled = false
+        transcodeJob = viewModelScope.launch {
             busy = ctx.getString(R.string.editor_converting_1080p, 1)
-            val poller = launch {
-                while (true) {
-                    val pct = runCatching { transcodeProgress().toInt() }.getOrDefault(0).coerceIn(1, 100)
-                    busy = ctx.getString(R.string.editor_converting_1080p, pct)
-                    kotlinx.coroutines.delay(250)
-                }
+            busyCancel = {
+                userCancelled = true
+                transcodeJob?.cancel()
             }
-            val converted = withContext(Threads.commands) {
-                runCatching {
-                    pending.files.map { file ->
-                        if (isHighResVideo(file.absolutePath)) {
-                            val out = Media.uniqueFile(file.parentFile ?: java.io.File(path), file.nameWithoutExtension + "_1080p.mp4")
-                            transcodeTo1080p(file.absolutePath, out.absolutePath)
-                            runCatching { file.delete() }
-                            out
-                        } else file
+            try {
+                val totalHighRes = pending.highResCount.coerceAtLeast(1)
+                var highResIndex = 0
+                val resultFiles = pending.files.map { file ->
+                    val highRes = withContext(Threads.commands) {
+                        runCatching { isHighResVideo(file.absolutePath) }.getOrDefault(false)
                     }
+                    if (highRes) {
+                        val idx = highResIndex++
+                        val out = Media.uniqueFile(file.parentFile ?: java.io.File(path), file.nameWithoutExtension + "_1080p.mp4")
+                        createdOutputs += out
+                        replacedOriginals += file
+                        val updatePct: (Int) -> Unit = { pct ->
+                            val overall = (((idx * 100) + pct.coerceIn(1, 100)) / totalHighRes).coerceIn(1, 100)
+                            busy = ctx.getString(R.string.editor_converting_1080p, overall)
+                        }
+                        try {
+                            VideoTranscoder.transcodeTo1080p(getApplication(), file, out, updatePct)
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Throwable) {
+                            val poller = launch {
+                                while (true) {
+                                    val pct = runCatching { transcodeProgress().toInt() }.getOrDefault(0).coerceIn(1, 100)
+                                    updatePct(pct)
+                                    delay(250)
+                                }
+                            }
+                            try {
+                                withContext(Threads.commands) {
+                                    transcodeTo1080p(file.absolutePath, out.absolutePath)
+                                }
+                            } finally {
+                                poller.cancel()
+                            }
+                        }
+                        out
+                    } else file
                 }
+                replacedOriginals.forEach { runCatching { it.delete() } }
+                busyCancel = null
+                busy = null
+                pending.onReady(resultFiles)
+            } catch (e: CancellationException) {
+                createdOutputs.forEach { runCatching { it.delete() } }
+                busyCancel = null
+                busy = null
+                if (userCancelled) {
+                    message = ctx.getString(R.string.editor_4k_cancelled)
+                    pending.onReady(pending.files)
+                } else {
+                    throw e
+                }
+            } catch (e: Throwable) {
+                createdOutputs.forEach { runCatching { it.delete() } }
+                busyCancel = null
+                busy = null
+                fail(e)
             }
-            poller.cancel()
-            busy = null
-            converted.onSuccess { pending.onReady(it) }.onFailure { fail(it) }
         }
     }
 

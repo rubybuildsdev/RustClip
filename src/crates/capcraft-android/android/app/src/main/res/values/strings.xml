@@ -38,6 +38,8 @@
     <string name="editor_4k_body">4K video uses heavy RAM and may stutter or force close on 4 GB devices. Convert a 1080p copy for smooth editing, or keep 4K?</string>
     <string name="editor_4k_convert">Convert to 1080p</string>
     <string name="editor_4k_keep">Keep 4K</string>
+    <string name="editor_4k_cancelled">Conversion cancelled, using original 4K</string>
+    <string name="editor_cancel">Cancel</string>
     <string name="dock_add_clip_first">Add a clip first</string>
     <string name="dock_edit">Edit</string>
     <string name="dock_audio">Audio</string>

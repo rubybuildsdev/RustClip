@@ -219,7 +219,7 @@ fun EditorScreen(path: String, incoming: List<Uri>, then: String? = null, close:
                 },
             )
         }
-        vm.busy?.let { Busy(it) }
+        vm.busy?.let { Busy(it, vm.busyCancel) }
         if (exporting) {
             ExportScreen(vm, onClose = { exporting = false }, onHome = { exporting = false; leave() })
         }
@@ -693,7 +693,7 @@ private fun Scrubber(vm: EditorViewModel) {
 }
 
 @Composable
-private fun Busy(label: String) {
+private fun Busy(label: String, onCancel: (() -> Unit)? = null) {
     Box(
         Modifier.fillMaxSize().background(Color(0x88000000)).clickable(enabled = true, onClick = {}),
         contentAlignment = Alignment.Center,
@@ -705,6 +705,14 @@ private fun Busy(label: String) {
             CircularProgressIndicator(color = Palette.Accent, modifier = Modifier.size(32.dp), strokeWidth = 2.5.dp)
             Spacer(Modifier.height(12.dp))
             Text(label, style = Type.Body)
+            if (onCancel != null) {
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    stringResource(R.string.editor_cancel),
+                    style = Type.BodyStrong.copy(color = Palette.Accent),
+                    modifier = Modifier.clickable(onClick = onCancel).padding(horizontal = 16.dp, vertical = 6.dp),
+                )
+            }
         }
     }
 }
