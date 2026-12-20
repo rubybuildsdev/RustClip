@@ -100,7 +100,7 @@ RustClip is currently in **beta**.
 - Download the latest APK from [Releases](https://github.com/rubybuildsdev/rustclip/releases) or install via [Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/rubybuildsdev/rustclip).
 - Or install via ADB:
   ```bash
-  adb install -r rustclip-0.0.4-beta.apk
+  adb install -r rustclip-0.0.6-beta.apk
   ```
 
 ## Building from Source
